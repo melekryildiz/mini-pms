@@ -237,6 +237,13 @@ export class UnitRpcController {
       };
     });
   }
+  @MessagePattern('unit.findCalculationMeterIds')
+  async findCalculationMeterIds(@Payload() payload: { unitId: string }) {
+    return this.handleRpc('unit.findCalculationMeterIds', () =>
+      this.unitService.findCalculationMeterIds(payload?.unitId),
+    );
+  }
+
   /**
    * Ingestion'ın anlık değer akışı için sayaç listesini verir.
    * HTTP endpoint değil, RabbitMQ RPC handler'ıdır.

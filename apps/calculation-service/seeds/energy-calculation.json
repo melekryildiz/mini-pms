@@ -1,0 +1,10 @@
+{
+  "job_name": "ENERGY_CALCULATION",
+  "schedule": "*/15 * * * *",
+  "description": "Aktif birimler için 15 dakikalık hesaplama işi oluştur",
+  "metadata": {
+    "timezone": "UTC",
+    "catchUpPeriods": 4
+  },
+  "is_active": true
+}

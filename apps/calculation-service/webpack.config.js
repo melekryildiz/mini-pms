@@ -2,6 +2,10 @@ const { NxAppWebpackPlugin } = require('@nx/webpack/app-plugin');
 const { join } = require('path');
 
 module.exports = {
+  // Kullanılmayan taşıyıcıları bundle'a katmadan SDK'yı Node üzerinden yükle.
+  externals: [
+    { '@nestjs/microservices': 'commonjs @nestjs/microservices' },
+  ],
   output: {
     path: join(__dirname, 'dist'),
     clean: true,
@@ -11,6 +15,8 @@ module.exports = {
   },
   plugins: [
     new NxAppWebpackPlugin({
+      // Nx'in mevcut dış bağımlılık ayarlarını koru.
+      mergeExternals: true,
       target: 'node',
       compiler: 'tsc',
       main: './src/main.ts',
