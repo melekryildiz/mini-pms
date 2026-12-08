@@ -1,9 +1,8 @@
 # D-02 — Veri modeli
 
-F4 başlangıç revizyonu. İlk çizim mevcut migration dosyalarını gösterir.
-F4 için gereken ek alan ve kurallar aşağıda ayrı gösterildi; henüz migration uygulanmadı.
+İlk çizim temel şemayı, F4 çizimi ise hesaplama tablolarının ilgili migration’lar sonrasındaki halini gösterir.
 
-## Mevcut tablolar
+## F4 öncesi temel şema
 
 ```mermaid
 erDiagram
@@ -193,15 +192,14 @@ erDiagram
 - `cron_job_definition.job_name` unique. `schedule` zamanlamayı tutar; metadata JSON nesnesidir.
 - `calculation_job.cron_job_definition_id` boş olabilir; elle başlatılan iş cron'a bağlı olmayabilir.
 - İşte `started_at` ve `completed_at` başlangıçta boştur.
-- Mevcut sonuç unique anahtarı `(calculation_job_id, period_start, period_type)`.
+- Temel şemadaki sonuç unique anahtarı `(calculation_job_id, period_start, period_type)`.
   Farklı job ID ile yeniden hesaplamada bu anahtar tek başına yeterli değildir.
 - Reaktif limitlerin bitiş tarihi boş olabilir. Aynı birim ve limit türünde tarih aralıkları çakışamaz.
-- Mevcut `limit_exceedance` yalnız reaktif sonuca ve reaktif limite bağlıdır.
-  Talep aşımı için aşağıdaki genişletme gerekir.
+- Temel şemada `limit_exceedance` reaktif sonuca ve reaktif limite bağlıdır. F4 şeması güç talebi aşımlarını da kapsar.
 
-## F4 için eklenecek alanlar
+## F4 hesaplama şeması
 
-Bu çizim bir tasarım önerisidir. Yeni migration ile uygulanacak; eski migration dosyaları değiştirilmeyecek.
+Bu çizim F4 migration’larıyla oluşan hesaplama, limit ve outbox tablolarını gösterir.
 `calculation_job` tek birim ve tek 15 dakikalık dönem için reaktif + talep hesabını temsil eder.
 Günlük/aylık kümülatif sonuçlar da aynı çalıştırmada güncellenir.
 
@@ -211,7 +209,8 @@ erDiagram
         bigint id PK
         varchar job_name UK
         varchar schedule
-        jsonb metadata "timezone ve is ayarlari"
+        varchar description "null olabilir"
+        jsonb metadata "timezone ve catchUpPeriods"
         boolean is_active
     }
     calculation_job {
@@ -236,6 +235,9 @@ erDiagram
         bigint organization_unit_id FK
         timestamptz period_start
         varchar period_type "INTERVAL DAY MONTH"
+        numeric active_import_kwh "eski kayitlarda null olabilir"
+        numeric inductive_kvarh
+        numeric capacitive_kvarh
         numeric inductive_ratio "aktif sifirsa null"
         numeric capacitive_ratio "aktif sifirsa null"
         timestamptz created_at
@@ -246,9 +248,17 @@ erDiagram
         bigint organization_unit_id FK
         timestamptz period_start
         varchar period_type "INTERVAL DAY MONTH"
-        numeric demand_kw
-        numeric export_demand_kw "uretim talebi; yeni alan"
+        numeric demand_kw "cekis talebi kW"
+        numeric export_demand_kw "veris talebi kW; null olabilir"
         timestamptz created_at
+    }
+    reactive_limit_config {
+        bigint id PK
+        bigint organization_unit_id FK
+        varchar limit_type "INDUCTIVE CAPACITIVE"
+        numeric limit_value "yuzde"
+        timestamptz valid_from
+        timestamptz valid_to "null olabilir"
     }
     power_limit_config {
         bigint id PK
@@ -267,9 +277,10 @@ erDiagram
         bigint power_limit_config_id FK "talep asiminda dolu"
         timestamptz period_start
         varchar period_type
-        varchar limit_type
+        varchar limit_type "INDUCTIVE CAPACITIVE IMPORT EXPORT"
         numeric actual_value
         numeric limit_value
+        timestamptz resolved_at "acik asimda null"
         timestamptz created_at
     }
     event_outbox {
@@ -279,10 +290,15 @@ erDiagram
         varchar message_key
         jsonb payload
         timestamptz created_at
+        timestamptz available_at "gonderime uygunluk zamani"
         timestamptz published_at "gonderilmediyse null"
     }
     organization_unit ||--o{ calculation_job : hesaplanir
     cron_job_definition o|--o{ calculation_job : baslatir
+    organization_unit ||--o{ reactive_limit_config : reaktif_limit
+    organization_unit ||--o{ reactive_result : reaktif_sonuc
+    organization_unit ||--o{ demand_result : talep_sonucu
+    organization_unit ||--o{ limit_exceedance : asim
     organization_unit ||--o{ power_limit_config : guc_limiti
     calculation_job ||--o{ reactive_result : reaktif
     calculation_job ||--o{ demand_result : talep
@@ -303,19 +319,23 @@ tüketici job ID veya event ID ile tekrarları ayırır. Bu, mesajın yalnız bi
 |---|---|---|
 | `calculation_job` | UNIQUE `(organization_unit_id, job_type, period_start)` | Üç replika aynı birim/dönem için tek iş oluşturur. |
 | `calculation_job` | INDEX `(status, period_start)` | Bekleyen işleri bulmak. |
-| `calculation_job` | INDEX `(status, lease_until)` | Süresi dolmuş RUNNING işleri kurtarmak. |
-| Sonuç tabloları | UNIQUE `(organization_unit_id, period_start, period_type)` | Yeni job ID ile yeniden hesaplama da aynı sonucu günceller. |
+| `calculation_job` | Kısmi INDEX `(lease_until, id)` WHERE `status = 'IN_PROGRESS'` | Süresi dolmuş işleri kurtarmak. |
+| `reactive_result` | UNIQUE `(organization_unit_id, period_start, period_type)` | Birim başına tek `INTERVAL`, `DAY` veya `MONTH` sonucu. |
+| `demand_result` | UNIQUE `(calculation_job_id, period_start, period_type)` | Worker bu anahtarla 15 dakikalık talebi günceller. |
+| `demand_result` | Kısmi UNIQUE `(organization_unit_id, period_start, period_type)` WHERE `period_type IN ('DAY', 'MONTH')` | Farklı 15 dakikalık işler aynı günlük veya aylık tepeyi günceller. |
 | `limit_exceedance` | UNIQUE `(organization_unit_id, period_start, period_type, limit_type)` | Aynı dönem yeniden hesaplanınca ikinci aşım oluşmaz. |
-| `power_limit_config` | Aynı birim/tür için tarih aralıkları çakışmaz | O dönemde uygulanacak limit belli olur. |
-| `event_outbox` | UNIQUE `event_id`; gönderilmeyen satırlar için index | Tek olayı takip etmek ve bekleyen mesajları bulmak. |
+| `reactive_limit_config`, `power_limit_config` | Aynı birim ve limit türü için geçerlilik aralıkları çakışmaz. | Dönem başlangıcı için tek limit seçilir. |
+| `event_outbox` | UNIQUE `event_id`. Gönderilmemiş satırlar için kısmi `(created_at, id)` ve `(destination, available_at, id)` indeksleri. | Kalıcı olay kimliği ve zamanlanmış gönderim taraması. |
 
 - Job unique anahtarına nullable cron ID koymuyoruz; elle başlatılan hesap da aynı dönemi temsil eder.
 - Yeniden hesaplama yeni duplicate job eklemek yerine mevcut işi güvenli biçimde tekrar sıraya alır.
-  Aktif bir RUNNING iş eşzamanlı yeniden başlatılmaz. Sonuçlar yeniden hesaplanırken eski aşım
-  artık geçerli değilse silme/geçersizleştirme davranışı F4-T5'te tamamlanır.
-- Sonuçlarda `calculation_job_id` hesabın kaynağını gösterir; iş anahtarı değildir.
-- `demand_kw` çekiş talebidir. Veriş talebi yeni `export_demand_kw` alanında tutulur;
-  böylece tüketim ve üretim limitleri ayrı karşılaştırılır.
+  `PENDING` ve `IN_PROGRESS` işler korunur.
+- Reaktif sonuçta enerji payları ve payda saklanır. Günlük ve aylık oranlar UTC dönemindeki
+  `INTERVAL` enerji toplamlarından hesaplanır.
+- `demand_kw` çekişi, `export_demand_kw` verişi gösterir. Günlük ve aylık sonuçlar,
+  UTC dönemindeki 15 dakikalık çekiş ve veriş taleplerinin ayrı maksimumlarıdır.
+- Aşım kapandığında `resolved_at` doldurulur ve son aşım değerleri saklanır. Aynı dönemde
+  oran veya talep yeniden limiti aşarsa mevcut satır tekrar açılır. İlk ekleme Kafka olayı üretir.
 - Aşımda tam bir sonuç/limit çifti dolu olmalı: reaktif+reaktif limit veya talep+güç limiti.
   CHECK constraint ile iki çiftin aynı anda dolması veya ikisinin de boş olması engellenir.
 - `period_start` dönem başlangıcıdır; `created_at` kaydın yazılma zamanıdır.
@@ -327,11 +347,11 @@ tüketici job ID veya event ID ile tekrarları ayırır. Bu, mesajın yalnız bi
 
 | Alan | Değerler |
 |---|---|
-| `calculation_job.status` | `PENDING`, `RUNNING`, `COMPLETED`, `FAILED`, `NO_DATA` |
+| `calculation_job.status` | `PENDING`, `IN_PROGRESS`, `COMPLETED`, `FAILED`, `NO_DATA` |
 | `alarm.status` | `OPEN`, `ACKNOWLEDGED`, `CLOSED` |
 | `report_request.status` | `PENDING`, `PROCESSING`, `COMPLETED`, `FAILED` |
 
-Yönergede geçen `IN_PROGRESS`, mevcut şemadaki `RUNNING` durumuna karşılık gelir.
+`IN_PROGRESS`, bir worker tarafından sahiplenilmiş işin durumudur.
 İkinci bir durum adı eklemiyoruz.
 
 F5'te alarm için `alarm_type`, `occurrence_count` ve aynı birim/türde kapatılmamış

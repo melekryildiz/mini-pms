@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
@@ -19,6 +20,7 @@ import type { UnitService } from './unit.service.js';
 
 describe('UnitRpcController topology patterns', () => {
   const getUnitTree = jest.fn();
+  const findCalculationMeterIds = jest.fn();
   const getUnitPath = jest.fn();
   const getNavigationRoots = jest.fn();
   const getNavigationChildren = jest.fn();
@@ -31,6 +33,7 @@ describe('UnitRpcController topology patterns', () => {
 
     controller = new UnitRpcController(
       {
+        findCalculationMeterIds,
         getNavigationRoots,
         getNavigationChildren,
         searchNavigationByCode,
@@ -41,6 +44,31 @@ describe('UnitRpcController topology patterns', () => {
         getUnitPath,
       } as unknown as UnitTopologyService,
     );
+  });
+
+  it('hesaplama sayacı RPC çağrısını birim ID’siyle servise iletir', async () => {
+    findCalculationMeterIds.mockResolvedValue(['42']);
+
+    await expect(
+      controller.findCalculationMeterIds({ unitId: '12' }),
+    ).resolves.toEqual(['42']);
+    expect(findCalculationMeterIds).toHaveBeenCalledWith('12');
+  });
+
+  it('sayaç seçimi hatasını RPC sınırında 400 olarak döndürür', async () => {
+    findCalculationMeterIds.mockRejectedValue(
+      new BadRequestException('Geçersiz birim kimliği.'),
+    );
+
+    const error = await controller
+      .findCalculationMeterIds({ unitId: 'abc' })
+      .catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(RpcException);
+    expect((error as RpcException).getError()).toEqual({
+      statusCode: 400,
+      message: 'Geçersiz birim kimliği.',
+    });
   });
 
   it('unit.getTree payload id değerini karşılaştırma servisine aktarır', async () => {

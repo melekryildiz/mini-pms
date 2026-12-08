@@ -23,6 +23,7 @@ import { DevicesService } from './devices/devices.service';
 import { ReactiveLimitsController } from './reactive-limits/reactive-limits.controller.js';
 import { ReactiveLimitsService } from './reactive-limits/reactive-limits.service.js';
 import { RolesGuard } from '../auth/roles.guard';
+import { CalculationsController } from './calculations/calculations.controller.js';
 
 import { AuthController } from '../auth/auth.controller';
 import {
@@ -121,6 +122,19 @@ function createRedisOptions(dependency: unknown): RedisModuleOptions {
           queueOptions: { durable: true },
         },
       },
+      {
+        // Yeniden hesaplama ve rapor RPC istekleri için Calculation Service client'ı.
+        name: 'CALCULATION_SERVICE',
+        transport: Transport.RMQ,
+        options: {
+          urls: [
+            process.env.RABBITMQ_URL ??
+              'amqp://mpms:mpms_dev_password@localhost:5672',
+          ],
+          queue: 'mpms.calculation.rpc',
+          queueOptions: { durable: true },
+        },
+      },
     ]),
   ],
 
@@ -131,6 +145,7 @@ function createRedisOptions(dependency: unknown): RedisModuleOptions {
     DevicesController,
     AuthController,
     ReactiveLimitsController,
+    CalculationsController,
   ],
 
   // Controller'ların kullandığı servisler.

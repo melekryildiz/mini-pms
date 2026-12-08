@@ -645,6 +645,83 @@ private escapeLikePattern(value: string): string {
 
     return { data, total };
   }
+  async findCalculationMeterIds(unitId: string): Promise<string[]> {
+  // RabbitMQ payload'u çalışma zamanında da doğrulanmalı.
+  if (
+    typeof unitId !== 'string' ||
+    !/^[1-9]\d{0,18}$/.test(unitId) ||
+    BigInt(unitId) > 9_223_372_036_854_775_807n
+  ) {
+    throw new BadRequestException('Geçersiz birim kimliği.');
+  }
+
+  const rows = await this.repository.query<
+    Array<{ unit_id: string; device_id: string | null }>
+  >(
+    `
+      WITH target AS (
+        -- Tipleri seed sırasına göre verilen ID'lerle değil,
+        -- veritabanında tanımlı tip kodlarıyla karşılaştır.
+        SELECT u.id, t.type
+        FROM mini_pms.organization_unit AS u
+        JOIN mini_pms.organization_unit_type AS t
+          ON t.id = u.organization_unit_type_id
+        WHERE u.id = $1::bigint
+          AND u.is_active
+          AND NOT u.is_deleted
+      ),
+      expected AS (
+        -- Trafo ve fider kendi bağlı sayacını kullanır.
+        SELECT id AS unit_id,
+               CASE WHEN type = 'FEEDER' THEN 'FEEDER' ELSE 'MAIN' END AS role
+        FROM target
+        WHERE type IN ('TRANSFORMER', 'FEEDER')
+
+        UNION ALL
+
+        -- TM için her aktif alt trafo ayrı bir ölçüm noktasıdır.
+        SELECT child.id AS unit_id, 'MAIN' AS role
+        FROM target
+        JOIN mini_pms.organization_unit AS child ON child.parent_id = target.id
+        JOIN mini_pms.organization_unit_type AS child_type
+          ON child_type.id = child.organization_unit_type_id
+        WHERE target.type = 'SUBSTATION'
+          AND child_type.type = 'TRANSFORMER'
+          AND child.is_active
+          AND NOT child.is_deleted
+      )
+      SELECT expected.unit_id::text AS unit_id,
+             device.id::text AS device_id
+      FROM expected
+      LEFT JOIN mini_pms.device AS device
+        ON device.organization_unit_id = expected.unit_id
+       AND device.role = expected.role
+       AND device.is_active
+       AND NOT device.is_deleted
+      ORDER BY expected.unit_id, device.id
+    `,
+    [unitId],
+  );
+
+  const metersByUnit = new Map<string, string>();
+
+  for (const row of rows) {
+    // Bir ölçüm noktası için birden fazla aday varsa rastgele seçim yapma.
+    // Özellikle FEEDER rolünde şema birden fazla adaya izin verebilir.
+    if (metersByUnit.has(row.unit_id)) {
+      throw new BadRequestException(
+        `Birim ${row.unit_id} için birden fazla aktif hesap sayacı bulundu.`,
+      );
+    }
+
+    // Eksik sayaç olan bir TM'nin kısmi toplamını sonuç olarak kullanma.
+    if (row.device_id === null) return [];
+
+    metersByUnit.set(row.unit_id, row.device_id);
+  }
+
+  return [...metersByUnit.values()];
+}
 }
 type UnitTopologySqlRow = UnitTopologyNode;
 type UnitNavigationSqlRow = UnitNavigationNode;

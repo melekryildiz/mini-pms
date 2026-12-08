@@ -17,5 +17,12 @@ module.exports = {
     '^.+\\.[tj]s$': ['@swc/jest', swcJestConfig],
   },
   moduleFileExtensions: ['ts', 'js', 'html'],
+  moduleNameMapper: {
+    '^(\\.{1,2}/.*)\\.js$': '$1',
+  },
+  transformIgnorePatterns: [
+    'node_modules/.pnpm/(?!(?:@nestjs\\+typeorm|typeorm)@)',
+    'node_modules/(?!\\.pnpm/|@nestjs/typeorm/|typeorm/)',
+  ],
   coverageDirectory: 'test-output/jest/coverage',
 };
