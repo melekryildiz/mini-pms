@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { apiClient } from '@/lib/api-client';
 
@@ -12,13 +12,18 @@ import type {
 
 type TopologyTreeNodeProps = {
   node: UnitNavigationNode;
+  renderActions?: (unit: UnitNavigationNode) => ReactNode;
 
   // Recursive bileşen her seviyede girintiyi artırır.
 
   level?: number;
 };
 
-export function TopologyTreeNode({ node, level = 0 }: TopologyTreeNodeProps) {
+export function TopologyTreeNode({
+  node,
+  level = 0,
+  renderActions,
+}: TopologyTreeNodeProps) {
   const [expanded, setExpanded] = useState(false);
 
   const [children, setChildren] = useState<UnitNavigationNode[] | null>(null);
@@ -90,13 +95,13 @@ export function TopologyTreeNode({ node, level = 0 }: TopologyTreeNodeProps) {
       <div
         className="topology-node"
         style={{
-          /**
-           * Sabit CSS class üretmek yerine recursive level değerinden girinti
-           * hesaplıyoruz. Böylece ağacın derinliği önceden bilinmek zorunda değil.
-           */
-          paddingInlineStart: `${level * 1.25}rem`,
+          display: 'grid',
+          gridTemplateColumns:
+            '8rem 28px minmax(0, 1fr) var(--topology-action-column, auto)',
+          paddingInlineStart: 0,
         }}
       >
+        <span className="topology-node-id">{node.id}</span>
         {node.hasChildren ? (
           <button
             aria-label={
@@ -122,7 +127,10 @@ export function TopologyTreeNode({ node, level = 0 }: TopologyTreeNodeProps) {
           </span>
         )}
 
-        <div className="topology-node-copy">
+        <div
+          className="topology-node-copy"
+          style={{ paddingInlineStart: `${level * 1.25}rem` }}
+        >
           <Link className="topology-node-link" href={`/units/${node.id}`}>
             <strong>{node.code}</strong>
             <span>{node.name}</span>
@@ -138,6 +146,7 @@ export function TopologyTreeNode({ node, level = 0 }: TopologyTreeNodeProps) {
             {node.isActive ? 'Aktif' : 'Pasif'}
           </span>
         </div>
+        {renderActions?.(node)}
       </div>
 
       {error && (
@@ -147,9 +156,18 @@ export function TopologyTreeNode({ node, level = 0 }: TopologyTreeNodeProps) {
       )}
 
       {expanded && children !== null && (
-        <ul className="topology-tree-group" role="group">
+        <ul
+          className="topology-tree-group"
+          role="group"
+          style={{ margin: 0, padding: 0 }}
+        >
           {children.map((child) => (
-            <TopologyTreeNode key={child.id} level={level + 1} node={child} />
+            <TopologyTreeNode
+              key={child.id}
+              level={level + 1}
+              node={child}
+              renderActions={renderActions}
+            />
           ))}
         </ul>
       )}

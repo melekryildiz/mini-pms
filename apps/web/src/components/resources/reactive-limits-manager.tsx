@@ -157,7 +157,7 @@ export function ReactiveLimitsManager({ roles }: { roles: AppRole[] }) {
             onClick={openCreate}
             type="button"
           >
-            Yeni limit
+            <span aria-hidden="true">+</span> Yeni limit
           </button>
         )}
       </div>
@@ -276,13 +276,16 @@ export function ReactiveLimitsManager({ roles }: { roles: AppRole[] }) {
                 </label>
                 <label>
                   Limit türü
-                  <input
+                  <select
                     required
                     value={form.limit_type}
                     onChange={(event) =>
                       setForm({ ...form, limit_type: event.target.value })
                     }
-                  />
+                  >
+                    <option value="INDUCTIVE">Endüktif</option>
+                    <option value="CAPACITIVE">Kapasitif</option>
+                  </select>
                   {fieldErrors.limit_type && (
                     <small className="field-error">
                       {fieldErrors.limit_type}

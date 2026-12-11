@@ -32,6 +32,7 @@ export type Unit = {
 export type Device = {
   id: string;
   organization_unit_id: string;
+  organization_unit_code?: string | null;
   serial_no: string;
   role: string;
   multiplier: string;

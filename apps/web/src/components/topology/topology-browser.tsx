@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {
   type FormEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useState,
@@ -21,27 +22,31 @@ import { TopologyTreeNode } from './topology-tree-node';
 /**
  * Topoloji ekranının ana bileşeni.
  */
-export function TopologyBrowser() {
-  const [roots, setRoots] =
-    useState<UnitNavigationNode[]>([]);
+export function TopologyBrowser({
+  listActions,
+  listLabel,
+  renderActions,
+}: {
+  listActions?: ReactNode;
+  listLabel?: string;
+  renderActions?: (unit: UnitNavigationNode) => ReactNode;
+}) {
+  const [roots, setRoots] = useState<UnitNavigationNode[]>([]);
 
-  const [loadingRoots, setLoadingRoots] =
-    useState(true);
+  const [loadingRoots, setLoadingRoots] = useState(true);
 
-  const [rootError, setRootError] =
-    useState('');
+  const [rootError, setRootError] = useState('');
 
-  const [searchCode, setSearchCode] =
-    useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchField, setSearchField] = useState<'code' | 'name'>('code');
 
-  const [searchResults, setSearchResults] =
-    useState<UnitNavigationNode[] | null>(null);
+  const [searchResults, setSearchResults] = useState<
+    UnitNavigationNode[] | null
+  >(null);
 
-  const [searching, setSearching] =
-    useState(false);
+  const [searching, setSearching] = useState(false);
 
-  const [searchError, setSearchError] =
-    useState('');
+  const [searchError, setSearchError] = useState('');
 
   /**
    * Yalnız root seviyesini yükler.
@@ -51,10 +56,9 @@ export function TopologyBrowser() {
     setRootError('');
 
     try {
-      const response =
-        await apiClient<GetUnitRootsResponse>(
-          '/units/navigation/roots',
-        );
+      const response = await apiClient<GetUnitRootsResponse>(
+        '/units/navigation/roots',
+      );
 
       setRoots(response.data);
     } catch (requestError) {
@@ -75,12 +79,10 @@ export function TopologyBrowser() {
     void loadRoots();
   }, [loadRoots]);
 
-  async function search(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const normalizedCode = searchCode.trim();
+    const normalizedTerm = searchTerm.trim();
 
     /**
      * Boş aramayı backend'e göndermiyoruz.
@@ -88,8 +90,8 @@ export function TopologyBrowser() {
      * DTO backend sınırında yine validation yapacak; bu kontrol yalnızca
      * kullanıcıya daha hızlı geri bildirim sağlar.
      */
-    if (!normalizedCode) {
-      setSearchError('Aramak için birim kodu girin.');
+    if (!normalizedTerm) {
+      setSearchError('Aramak için bir kod veya ad girin.');
       setSearchResults(null);
       return;
     }
@@ -99,14 +101,13 @@ export function TopologyBrowser() {
 
     try {
       const query = new URLSearchParams({
-        code: normalizedCode,
+        [searchField]: normalizedTerm,
         limit: '20',
       });
 
-      const response =
-        await apiClient<SearchUnitsByCodeResponse>(
-          `/units/navigation/search?${query.toString()}`,
-        );
+      const response = await apiClient<SearchUnitsByCodeResponse>(
+        `/units/navigation/search?${query.toString()}`,
+      );
 
       setSearchResults(response.data);
     } catch (requestError) {
@@ -122,174 +123,169 @@ export function TopologyBrowser() {
   }
 
   function clearSearch() {
-    setSearchCode('');
+    setSearchTerm('');
     setSearchResults(null);
     setSearchError('');
   }
 
   return (
-    <section className="resource-page topology-page">
-      <div className="resource-page-header">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <section aria-label="Birim arama" className="topology-search-card">
         <div>
-          <p className="eyebrow">İzleme</p>
-          <h1 className="page-title">Topoloji Ağacı</h1>
-          <p className="muted">
-            Birimleri hiyerarşik olarak inceleyin. Alt seviyeler yalnız
-            düğümleri açtığınızda yüklenir.
-          </p>
+          <h2>Birim ara</h2>
         </div>
 
-        <button
-          className="secondary-action"
-          disabled={loadingRoots}
-          onClick={() => void loadRoots()}
-          type="button"
+        <form
+          className="topology-search-form"
+          onSubmit={(event) => void search(event)}
         >
-          Yenile
-        </button>
-      </div>
+          <label htmlFor="unit-search">
+            {searchField === 'code' ? 'Birim kodu' : 'Birim adı'}
+          </label>
 
-      <div className="topology-layout">
-        <aside
-          aria-label="Birim koduyla arama"
-          className="topology-search-card"
-        >
-          <div>
-            <p className="eyebrow">Hızlı erişim</p>
-            <h2>Kod ile ara</h2>
-            <p className="muted">
-              Trafo merkezi, transformatör veya fider kodunu girin.
-            </p>
+          <div className="topology-search-controls">
+            <input
+              autoComplete="off"
+              id="unit-search"
+              maxLength={searchField === 'code' ? 64 : 120}
+              disabled={searching}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder={
+                searchField === 'code'
+                  ? 'Örn. TR-TEST'
+                  : 'Örn. Test Transformatörü'
+              }
+              type="search"
+              value={searchTerm}
+            />
+
+            <select
+              aria-label="Arama alanı"
+              disabled={searching}
+              value={searchField}
+              onChange={(event) => {
+                setSearchField(event.target.value === 'name' ? 'name' : 'code');
+                clearSearch();
+              }}
+            >
+              <option value="code">Kod</option>
+              <option value="name">Ad</option>
+            </select>
+
+            <button
+              className="primary-action"
+              disabled={searching}
+              type="submit"
+            >
+              {searching ? 'Aranıyor…' : 'Ara'}
+            </button>
           </div>
+        </form>
 
-          <form
-            className="topology-search-form"
-            onSubmit={(event) => void search(event)}
-          >
-            <label htmlFor="topology-code-search">
-              Birim kodu
-            </label>
+        {searchError && (
+          <p className="form-alert" role="alert">
+            {searchError}
+          </p>
+        )}
 
-            <div className="topology-search-controls">
-              <input
-                autoComplete="off"
-                id="topology-code-search"
-                maxLength={64}
-                onChange={(event) =>
-                  setSearchCode(event.target.value)
-                }
-                placeholder="Örn. TR-TEST"
-                type="search"
-                value={searchCode}
-              />
-
-              <button
-                className="primary-action"
-                disabled={searching}
-                type="submit"
-              >
-                {searching ? 'Aranıyor…' : 'Ara'}
-              </button>
-            </div>
-          </form>
-
-          {searchError && (
-            <p className="form-alert" role="alert">
-              {searchError}
-            </p>
-          )}
-
-          {searchResults !== null && (
-            <div className="topology-search-results">
-              <div className="section-heading">
-                <h3>Arama sonuçları</h3>
-
-                <button
-                  className="table-button"
-                  onClick={clearSearch}
-                  type="button"
-                >
-                  Temizle
-                </button>
-              </div>
-
-              {searchResults.length === 0 ? (
-                <p className="empty-state">
-                  Bu kodla eşleşen birim bulunamadı.
-                </p>
-              ) : (
-                <ul>
-                  {searchResults.map((unit) => (
-                    <li key={unit.id}>
-                      <Link
-                        className="topology-search-result"
-                        href={`/units/${unit.id}`}
-                      >
-                        <span>
-                          <strong>{unit.code}</strong>
-                          <small>{unit.name}</small>
-                        </span>
-
-                        <span aria-hidden="true">→</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </aside>
-
-        <div className="topology-tree-card">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">Organizasyon</p>
-              <h2>Birim hiyerarşisi</h2>
-            </div>
-
-            <span className="read-only-note">
-              {roots.length} kök birim
-            </span>
-          </div>
-
-          {rootError ? (
-            <div>
-              <p className="form-alert" role="alert">
-                {rootError}
-              </p>
+        {searchResults !== null && (
+          <div className="topology-search-results">
+            <div className="section-heading">
+              <h3>Arama sonuçları</h3>
 
               <button
                 className="table-button"
-                onClick={() => void loadRoots()}
+                onClick={clearSearch}
+                disabled={searching}
                 type="button"
               >
-                Tekrar dene
+                Temizle
               </button>
             </div>
-          ) : loadingRoots ? (
-            <p className="empty-state">
-              Kök birimler yükleniyor…
+
+            {searchResults.length === 0 ? (
+              <p className="empty-state">Aramayla eşleşen birim bulunamadı.</p>
+            ) : (
+              <ul>
+                {searchResults.map((unit) => (
+                  <li key={unit.id}>
+                    <Link
+                      className="topology-search-result"
+                      href={`/units/${unit.id}`}
+                    >
+                      <span>
+                        <strong>{unit.code}</strong>
+                        <small>{unit.name}</small>
+                      </span>
+
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
+
+      <div className="topology-tree-card">
+        <div className="section-heading">
+          <div>
+            {listLabel && <p className="eyebrow">{listLabel}</p>}
+            <h1>Birim listesi</h1>
+          </div>
+
+          <div className="row-actions">
+            <button
+              className="table-button"
+              disabled={loadingRoots}
+              onClick={() => void loadRoots()}
+              type="button"
+            >
+              Yenile
+            </button>
+            {listActions}
+          </div>
+        </div>
+
+        {rootError ? (
+          <div>
+            <p className="form-alert" role="alert">
+              {rootError}
             </p>
-          ) : roots.length === 0 ? (
-            <p className="empty-state">
-              Kök birim bulunamadı.
-            </p>
-          ) : (
+
+            <button
+              className="table-button"
+              onClick={() => void loadRoots()}
+              type="button"
+            >
+              Tekrar dene
+            </button>
+          </div>
+        ) : loadingRoots ? (
+          <p className="empty-state">Kök birimler yükleniyor…</p>
+        ) : roots.length === 0 ? (
+          <p className="empty-state">Kök birim bulunamadı.</p>
+        ) : (
+          <div style={{ paddingInline: 'var(--topology-list-inset, 22px)' }}>
+            <div className="topology-tree-header">ID</div>
             <ul
               aria-label="Birim topoloji ağacı"
               className="topology-tree"
               role="tree"
+              style={{ margin: 0, padding: '0 0 10px' }}
             >
               {roots.map((root) => (
                 <TopologyTreeNode
                   key={root.id}
                   node={root}
+                  renderActions={renderActions}
                 />
               ))}
             </ul>
-          )}
-        </div>
+          </div>
+        )}
       </div>
-    </section>
+    </div>
   );
 }

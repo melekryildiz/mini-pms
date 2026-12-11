@@ -1,0 +1,105 @@
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  padding: 16px;
+  color: var(--text);
+  background: transparent;
+}
+
+.modal-overlay[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-card {
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  height: fit-content;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  flex: 0 0 auto;
+  overflow: auto;
+  background: var(--surface);
+}
+
+.modal-title {
+  margin: 0;
+  outline: none;
+}
+
+.modal-card .modal-button {
+  min-height: 36px;
+  padding: 7px 16px;
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.modal-card .modal-button:hover {
+  background: var(--primary-hover, var(--primary));
+}
+
+.modal-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+
+.success-icon {
+  color: var(--success-text);
+  background: var(--success-surface);
+  font-size: 32px;
+  line-height: 1;
+}
+
+.delete-icon {
+  color: var(--danger-text);
+  background: var(--danger-surface);
+}
+
+.modal-description {
+  margin: 0;
+  font-size: 13px;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.modal-card .delete-button {
+  background: #b42318;
+  color: #fff;
+}
+
+.modal-card .delete-button:hover {
+  background: #912018;
+}
+
+.modal-overlay::backdrop {
+  background: rgb(0 0 0 / 45%);
+}

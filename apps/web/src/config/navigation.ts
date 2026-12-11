@@ -1,16 +1,24 @@
+import {
+  Activity,
+  Gauge,
+  LayoutDashboard,
+  Network,
+  RadioTower,
+  Waves,
+  type LucideIcon,
+} from 'lucide-react';
 import type { AppRole } from '@/types/auth';
 
 export type NavigationItem = {
   label: string;
   href: string;
-  description: string;
-  icon: string;
+  icon: LucideIcon;
   section: NavigationSection;
   // Alan boşsa oturum açmış her kullanıcı menüyü görebilir.
   roles?: readonly AppRole[];
 };
 
-export type NavigationSection = 'general' | 'monitoring' | 'management';
+export type NavigationSection = 'general' | 'monitoring' | 'analysis';
 
 export const navigationSections: ReadonlyArray<{
   id: NavigationSection;
@@ -18,10 +26,7 @@ export const navigationSections: ReadonlyArray<{
 }> = [
   { id: 'general', label: 'Genel' },
   { id: 'monitoring', label: 'İzleme' },
-  // Bu bölümde ileride admin/operator ekranları yer alacak. Sidebar, kullanıcının
-  // görebildiği bir kayıt yoksa başlığı da göstermediği için viewer boş bir
-  // "Yönetim" başlığı görmez.
-  { id: 'management', label: 'Yönetim' },
+  { id: 'analysis', label: 'Analiz' },
 ];
 
 /**
@@ -32,50 +37,42 @@ export const navigationItems: readonly NavigationItem[] = [
   {
     label: 'Anlık İzleme',
     href: '/instant-values',
-    description: 'Sayaçların son ölçümlerini görüntüle',
-    icon: 'A',
+    icon: Activity,
     section: 'monitoring',
     roles: ['admin', 'operator', 'viewer'],
   },
   {
     label: 'Genel Bakış',
     href: '/dashboard',
-    description: 'Sistemin başlangıç ekranı',
-    icon: 'G',
+    icon: LayoutDashboard,
     section: 'general',
   },
   {
     label: 'Birimler',
     href: '/units',
-    description: 'Organizasyon yapısını görüntüle',
-    icon: 'B',
-    section: 'monitoring',
-    roles: ['admin', 'operator', 'viewer'],
-  },
-  {
-    // Topoloji salt-okunur bir izleme ekranıdır; viewer dahil bütün okuma
-    // rolleri erişebilir. Yazma yetkileri bu ekranda sunulmaz.
-    label: 'Topoloji',
-    href: '/topology',
-    description: 'Birim ağacını hiyerarşik görüntüle',
-    icon: 'T',
+    icon: Network,
     section: 'monitoring',
     roles: ['admin', 'operator', 'viewer'],
   },
   {
     label: 'Cihazlar',
     href: '/devices',
-    description: 'Sayaç ve cihazları görüntüle',
-    icon: 'C',
+    icon: RadioTower,
     section: 'monitoring',
     roles: ['admin', 'operator', 'viewer'],
   },
   {
     label: 'Reaktif Limitler',
     href: '/reactive-limits',
-    description: 'Birim limitlerini görüntüle',
-    icon: 'R',
-    section: 'monitoring',
+    icon: Gauge,
+    section: 'analysis',
+    roles: ['admin', 'operator', 'viewer'],
+  },
+  {
+    label: 'Reaktif Analiz',
+    href: '/reactive-analysis',
+    icon: Waves,
+    section: 'analysis',
     roles: ['admin', 'operator', 'viewer'],
   },
 ];

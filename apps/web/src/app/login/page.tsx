@@ -14,12 +14,7 @@ export default async function LoginPage() {
     <main className="login-page">
       <section className="login-card">
         <span className="brand-mark large">MP</span>
-        <p className="eyebrow">Mini PMS</p>
-        <h1>Enerji yönetim paneli</h1>
-        <p className="muted">
-          Birimleri, cihazları ve reaktif limitleri yönetmek için kurumsal
-          hesabınızla giriş yapın.
-        </p>
+        <h1>Mini PMS</h1>
         {session?.error === 'RefreshTokenError' && (
           <p className="error-message">
             Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın.

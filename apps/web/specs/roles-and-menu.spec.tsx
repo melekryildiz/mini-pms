@@ -14,9 +14,9 @@ describe('role menus and operation permissions', () => {
     'Anlık İzleme',
     'Genel Bakış',
     'Birimler',
-    'Topoloji',
     'Cihazlar',
     'Reaktif Limitler',
+    'Reaktif Analiz',
   ];
 
   it.each<AppRole>(['admin', 'operator', 'viewer'])(

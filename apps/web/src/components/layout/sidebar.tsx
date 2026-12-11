@@ -1,5 +1,6 @@
 'use client';
 
+import { Zap } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { navigationItems, navigationSections } from '@/config/navigation';
@@ -14,13 +15,10 @@ export function Sidebar({ roles }: { roles: AppRole[] }) {
   );
 
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" id="app-sidebar">
       <div className="brand">
-        <span className="brand-mark">MP</span>
-        <div>
-          <strong>Mini PMS</strong>
-          <small>Power Management</small>
-        </div>
+        <Zap size={22} fill="currentColor" aria-hidden="true" />
+        <strong>mini.pms</strong>
       </div>
 
       <nav aria-label="Ana menü" className="navigation">
@@ -29,8 +27,6 @@ export function Sidebar({ roles }: { roles: AppRole[] }) {
             (item) => item.section === section.id,
           );
 
-          // Kullanıcının erişebildiği kayıt yoksa bölüm başlığı da gösterilmez.
-          // Viewer için admin yönetim başlığının gizlenmesini bu koşul sağlar.
           if (sectionItems.length === 0) return null;
 
           return (
@@ -38,7 +34,7 @@ export function Sidebar({ roles }: { roles: AppRole[] }) {
               <p className="nav-section-title">{section.label}</p>
 
               <div className="nav-section-links">
-                {sectionItems.map((item) => {
+                {sectionItems.map(({ icon: Icon, ...item }) => {
                   // Alt detay sayfalarında da üst menü kaydı aktif görünür.
                   const isActive =
                     pathname === item.href ||
@@ -50,13 +46,14 @@ export function Sidebar({ roles }: { roles: AppRole[] }) {
                       className={isActive ? 'nav-link active' : 'nav-link'}
                       href={item.href}
                       key={item.href}
+                      aria-label={item.label}
+                      data-label={item.label}
                     >
                       <span aria-hidden="true" className="nav-icon">
-                        {item.icon}
+                        <Icon size={18} />
                       </span>
                       <span className="nav-copy">
                         <strong>{item.label}</strong>
-                        <small>{item.description}</small>
                       </span>
                     </Link>
                   );
@@ -66,11 +63,6 @@ export function Sidebar({ roles }: { roles: AppRole[] }) {
           );
         })}
       </nav>
-
-      <div className="sidebar-footer">
-        <span className="status-dot" />
-        Güvenli oturum
-      </div>
     </aside>
   );
 }
