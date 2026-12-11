@@ -55,6 +55,20 @@ function isAllowedRoute(path: string, method: SupportedMethod): boolean {
     return method === 'GET';
   }
 
+  // Reaktif rapor salt okunur. Proxy GET isteğini Gateway'e iletir.
+  if (/^\/calculations\/units\/[^/]+\/reactive-report$/.test(path)) {
+    return method === 'GET';
+  }
+
+  if (path === '/calculations/overview') {
+    return method === 'GET';
+  }
+
+  // Yeniden hesaplama iş oluşturur. Gateway POST için rolü ayrıca doğrular.
+  if (/^\/calculations\/units\/[^/]+\/recalculate-unit$/.test(path)) {
+    return method === 'POST';
+  }
+
   return false;
 }
 
@@ -109,6 +123,7 @@ const proxyHandler: ProxyRouteHandler = gatewayAuth(
         query: Object.fromEntries(request.nextUrl.searchParams),
         headers: contentType ? { 'Content-Type': contentType } : undefined,
         body: method === 'GET' ? undefined : await request.text(),
+        signal: path === '/calculations/overview' ? AbortSignal.timeout(15_000) : undefined,
       });
 
       // Backend'in durum kodunu ve gövdesini değiştirmeden tarayıcıya taşıyoruz.

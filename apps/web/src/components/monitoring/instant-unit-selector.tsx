@@ -35,7 +35,7 @@ export function InstantUnitSelector({
     <section className="info-panel">
       <h2>İzlenecek birim</h2>
       <p className="muted">
-        Seçtiğin birimin ve alt birimlerinin sayaçları gösterilir.
+        Seçtiğin birimin verileri gösterilir.
       </p>
       {unitsQuery.isPending && <p>Birimler yükleniyor...</p>}
       {unitsQuery.error && (

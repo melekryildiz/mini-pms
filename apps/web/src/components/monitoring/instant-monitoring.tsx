@@ -1,15 +1,28 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useUnitInstantValues } from '@/app/hooks/use-unit-instant-values';
+import { apiClient } from '@/lib/api-client';
 import type { Unit } from '@/types/resources';
 import { InstantUnitSelector } from './instant-unit-selector';
 import { InstantMeterCard } from './instant-meter-card';
 
-export function InstantMonitoring() {
+export function InstantMonitoring({
+  initialUnitId = null,
+}: {
+  initialUnitId?: string | null;
+}) {
   const [selectedUnit, setSelectedUnit] = useState<Unit | null>(null);
+  const [selectedUnitId, setSelectedUnitId] = useState(initialUnitId);
+  const linkedUnit = useQuery({
+    queryKey: ['instant-linked-unit', selectedUnitId],
+    enabled: selectedUnitId !== null && selectedUnit?.id !== selectedUnitId,
+    queryFn: ({ signal }) =>
+      apiClient<Unit>(`/units/${selectedUnitId}`, { signal }),
+  });
   const [nowMs, setNowMs] = useState(0);
-  const valuesQuery = useUnitInstantValues(selectedUnit?.id ?? null);
+  const valuesQuery = useUnitInstantValues(selectedUnitId);
 
   useEffect(() => {
     // Sayaç sayısından bağımsız tek timer. API hata verse de veri yaşlanır.
@@ -35,18 +48,21 @@ export function InstantMonitoring() {
       </div>
 
       <InstantUnitSelector
-        selectedUnitId={selectedUnit?.id ?? null}
-        onSelect={setSelectedUnit}
+        selectedUnitId={selectedUnitId}
+        onSelect={(unit) => {
+          setSelectedUnit(unit);
+          setSelectedUnitId(unit?.id ?? null);
+        }}
       />
 
-      {!selectedUnit ? (
+      {!selectedUnitId ? (
         <p>Ölçümleri görmek için bir birim seç.</p>
       ) : (
         <>
           <div className="instant-monitoring-summary">
             <div>
               <h2>
-                {selectedUnit.code} · {selectedUnit.name}
+                {(selectedUnit ?? linkedUnit.data)?.name ?? 'Seçili birim'}
               </h2>
               {valuesQuery.data && (
                 <p>{valuesQuery.data.meters.length} sayaç</p>

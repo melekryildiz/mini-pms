@@ -1,0 +1,196 @@
+.page {
+  display: grid;
+  min-width: 0;
+  gap: 22px;
+}
+
+.page > :global(.info-panel) {
+  flex-direction: column;
+}
+
+.card {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.card h2 {
+  margin: 0;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recalculate {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.status {
+  max-width: 50ch;
+  margin: 0;
+}
+
+.tableScroll {
+  max-height: 380px;
+  overflow: auto;
+}
+
+.tableScroll thead {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+
+.figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.chartScroll {
+  overflow-x: auto;
+}
+
+.chartScroll svg {
+  display: block;
+  width: 100%;
+  min-width: 540px;
+}
+
+.axisLabel,
+.periodLabel {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.periodLabel {
+  font-weight: 600;
+}
+
+.periodTarget {
+  cursor: pointer;
+  fill: transparent;
+}
+
+.periodTarget:focus-visible {
+  outline: none;
+}
+
+.periodGuide {
+  stroke: var(--primary);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.missingDay {
+  fill: var(--muted);
+}
+
+.periodDetails {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-subtle);
+  font-size: 13px;
+}
+
+.periodDate {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.metric {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--metric-color) 22%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--metric-color) 7%, var(--surface));
+}
+
+.metric dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.metric dt::before {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--metric-color);
+  content: '';
+}
+
+.metric dd {
+  margin: 0;
+  color: var(--metric-color);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: inherit;
+}
+
+.dialog::backdrop {
+  background: rgb(15 23 42 / 48%);
+}
+
+.dialog form {
+  display: grid;
+  margin-top: 16px;
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
