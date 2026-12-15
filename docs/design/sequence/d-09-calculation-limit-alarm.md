@@ -71,17 +71,16 @@ sequenceDiagram
 
     Note over A,B: Asagisi F5 kapsamidir
     K->>A: mpms.limit.exceeded
-    A->>DB: Transaction: event ID daha once islendi mi?
+    A->>A: Mesaj semasini ve eventId degerini dogrula
+    A->>DB: Transaction: eventId kaydini benzersiz PK ile eklemeyi dene
     alt Ayni olay tekrar geldi
-        A->>A: Yeni alarm acma; sayaci artirma
+        DB-->>A: Kayit zaten var; transaction tamamlanir, alarm degismez
     else Yeni olay
-        A->>DB: Ayni birim ve tip icin kapatilmamis alarmi bul
-        alt Acik veya onaylanmis alarm var
-            A->>DB: last_seen_at ve occurrence_count guncelle
-        else Acik alarm yok
-            A->>DB: OPEN alarm olustur
+        A->>DB: Atomik upsert: birim ve tip kapsaminda alarm ac veya sayaci artir
+        opt Yeni alarm acildi
+            A->>DB: mpms.alarm.event outbox satiri yaz
         end
-        A->>DB: Islenen event ID ve alarm olayi outbox; commit
+        DB-->>A: Islenen event ID, alarm ve outbox birlikte commit
     end
     A->>K: Kalici islemden sonra consumer offset commit
     O->>K: Alarm outbox: mpms.alarm.event - key unitId
@@ -90,6 +89,15 @@ sequenceDiagram
     R-->>G: Birime yetkili baglantilar icin olay
     G-->>B: Yetkili birim odasina WebSocket bildirimi
 ```
+
+## Alarm tüketimi ve hata senaryoları
+
+- `eventId` tekrar teslimi tanımlar. `(unitId, limitType)` farklı olayların hangi alarmda toplanacağını tanımlar. Kafka anahtarı `unitId` olarak kalır.
+- Yeni olay ilk alarmı `OPEN` olarak açar. Mevcut `OPEN` veya `ACKNOWLEDGED` alarmda atomik upsert sayacı artırır ve durumu korur. Upsert, D-02'deki kısmi benzersiz indeksi hedefler.
+- PostgreSQL commit başarısızsa Kafka offset'i ilerletilmez. Commit tamamlanıp offset ilerlemeden consumer kapanırsa olay yeniden teslim edilebilir. Kalıcı `eventId` çakışması sayaç ve outbox değişikliğini engeller.
+- Geçersiz mesajlar alarm transaction'ına girmez. Uygulama geçersiz mesajı `mpms.limit.exceeded.dlq` konusuna kalıcı olarak yönlendirdikten sonra kaynak offset'i ilerletir. Bu yayın başarısızsa kaynak mesaj yeniden denenebilir.
+- Alarm outbox yayıncısı `mpms.alarm.event` hedefini işler. Kafka broker onayından sonra satırı yayımlandı olarak işaretler. Kafka yayını tekrar ederse alarm olayı aynı outbox `eventId` değerini taşır.
+- ACK ve kapatma Kafka girişinden ayrı bir HTTP → Gateway → RabbitMQ RPC akışıdır. Alarm Service, durum değişikliğini ve ilgili outbox olayını aynı transaction'da yazar. Geçişler ve hata eşlemesi D-10'da tanımlanır.
 
 ## Hesap kuralları
 

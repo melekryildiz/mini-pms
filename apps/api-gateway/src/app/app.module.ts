@@ -24,6 +24,7 @@ import { ReactiveLimitsController } from './reactive-limits/reactive-limits.cont
 import { ReactiveLimitsService } from './reactive-limits/reactive-limits.service.js';
 import { RolesGuard } from '../auth/roles.guard';
 import { CalculationsController } from './calculations/calculations.controller.js';
+import { AlarmsController } from './alarms/alarms.controller.js';
 
 import { AuthController } from '../auth/auth.controller';
 import {
@@ -87,6 +88,19 @@ function createRedisOptions(dependency: unknown): RedisModuleOptions {
     // Her hedef kuyruğu için ayrı RPC client; hata/timeout yönetimi ortaktır.
     ClientsModule.register([
       {
+        // Alarm Service aynı kuyrukta alarm.ack ve alarm.close komutlarını dinler.
+        name: 'ALARM_SERVICE',
+        transport: Transport.RMQ,
+        options: {
+          urls: [
+            process.env.RABBITMQ_URL ??
+              'amqp://mpms:mpms_dev_password@localhost:5672',
+          ],
+          queue: 'mpms.alarm.rpc',
+          queueOptions: { durable: true },
+        },
+      },
+      {
         // Service'lerde @Inject('UNIT_SERVICE') ile kullanılır.
         name: 'UNIT_SERVICE',
 
@@ -146,6 +160,7 @@ function createRedisOptions(dependency: unknown): RedisModuleOptions {
     AuthController,
     ReactiveLimitsController,
     CalculationsController,
+    AlarmsController,
   ],
 
   // Controller'ların kullandığı servisler.

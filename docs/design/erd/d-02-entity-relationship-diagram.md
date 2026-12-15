@@ -354,7 +354,46 @@ tüketici job ID veya event ID ile tekrarları ayırır. Bu, mesajın yalnız bi
 `IN_PROGRESS`, bir worker tarafından sahiplenilmiş işin durumudur.
 İkinci bir durum adı eklemiyoruz.
 
-F5'te alarm için `alarm_type`, `occurrence_count` ve aynı birim/türde kapatılmamış
-alarmı tek tutan partial unique index gerekecek. Aynı Kafka olayının tekrarında sayacın
-artmaması için tüketilen event ID de kalıcı tutulacak. Bunlar mevcut alarm migration'ında yok.
-Rapor tabloları bu F4 revizyonunda değiştirilmedi.
+## F5-T1 hedef alarm modeli
+
+Bu bölüm mevcut alarm şemasına eklenecek alanları gösterir. Üstteki genel ERD,
+F5-T1 öncesi görünümü korur.
+
+```mermaid
+erDiagram
+    alarm {
+        bigint id PK
+        bigint organization_unit_id FK
+        bigint limit_exceedance_id FK
+        varchar alarm_type
+        integer occurrence_count
+        varchar status
+        timestamptz first_seen_at
+        timestamptz last_seen_at
+        timestamptz acknowledged_at
+        varchar acknowledged_by
+        timestamptz closed_at
+        varchar closed_by
+    }
+    alarm_processed_event {
+        uuid event_id PK
+        timestamptz processed_at
+    }
+    organization_unit ||--o{ alarm : has
+    limit_exceedance ||--o{ alarm : opens
+```
+
+| Kural | Veritabanı karşılığı |
+| --- | --- |
+| İlk kabul edilen aşım alarmı açar ve sayaç `1` olur. | `limit_exceedance_id` ilk aşımı gösterir. `occurrence_count` pozitif, zorunlu tamsayıdır. |
+| Aynı birim ve tip için bir kapatılmamış alarm olabilir. | `(organization_unit_id, alarm_type)` üzerinde yalnızca `OPEN` ve `ACKNOWLEDGED` satırlarını kapsayan kısmi benzersiz indeks. |
+| Dönem türü alarm grubunu değiştirmez. | `alarm_type`, olayın `limitType` değerinden gelir. F4 `INDUCTIVE`, `CAPACITIVE`, `IMPORT` ve `EXPORT` üretir. `periodType` aşımda kalır. |
+| Aynı Kafka olayı yalnızca bir kez sayılır. | `alarm_processed_event.event_id` birincil anahtardır. Olay kaydı, alarm değişikliği ve yeni alarm outbox satırı aynı transaction'da yazılır. |
+| Gecikmeli işlem son görülme zamanını geriye çekmez. | Görülme zamanları servis tarafından işlenme zamanıdır. Güncellemede `last_seen_at` mevcut değer ile işlem zamanının büyük olanını alır. Olayın `periodStart` değeri ölçüm döneminde kalır. |
+
+Bu migration boş bir `alarm` tablosu varsayar. Mevcut satırlar varsa önce
+`alarm_type` alanını ilişkili `limit_exceedance.limit_type` değerinden dolduracak
+bir geçiş planlayın. Aynı birim ve türde birden fazla aktif alarm varsa indeks
+oluşturulmadan önce kayıtları inceleyin. Migration kayıtları birleştirmez.
+
+Rapor şeması bu F5-T1 revizyonunun dışında kalır.
