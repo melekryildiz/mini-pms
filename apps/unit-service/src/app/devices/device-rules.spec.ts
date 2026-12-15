@@ -2,12 +2,11 @@ jest.mock('@nestjs/typeorm', () => ({
   InjectRepository: () => () => undefined,
 }));
 import { DeviceService } from './device.service';
-import { DeviceEntity } from './entities/device.entity';
 import { validate } from 'class-validator';
 import { CreateDeviceDto, UpdateDeviceDto } from '@mini-pms/contracts';
 
 describe('Sayaç tanımlama kuralları', () => {
-  let repo: any;
+  let repo: ReturnType<typeof createRepositoryMock>;
   let service: DeviceService;
   const device = {
     id: '3',
@@ -17,8 +16,8 @@ describe('Sayaç tanımlama kuralları', () => {
     multiplier: '1',
     is_active: true,
   };
-  beforeEach(() => {
-    repo = {
+  function createRepositoryMock() {
+    return {
       findOne: jest.fn().mockResolvedValue(null),
       create: jest.fn((data) => data),
       merge: jest.fn((target, data) => Object.assign(target, data)),
@@ -29,13 +28,18 @@ describe('Sayaç tanımlama kuralları', () => {
         }),
       },
     };
-    service = new DeviceService(repo);
+  }
+  beforeEach(() => {
+    repo = createRepositoryMock();
+    service = new DeviceService(
+      repo as unknown as ConstructorParameters<typeof DeviceService>[0],
+    );
   });
   it.each(['SECONDARY', 'METER', 'TEST', '', null])(
     'geçersiz rolü reddeder: %s',
     async (role) => {
       await expect(
-        service.create({ ...device, role } as any, 'test'),
+        service.create({ ...device, role } as CreateDeviceDto, 'test'),
       ).rejects.toMatchObject({ status: 400 });
       expect(repo.save).not.toHaveBeenCalled();
     },
@@ -44,7 +48,7 @@ describe('Sayaç tanımlama kuralları', () => {
     'geçersiz çarpanı reddeder: %s',
     async (multiplier) => {
       await expect(
-        service.create({ ...device, multiplier } as any, 'test'),
+        service.create({ ...device, multiplier } as CreateDeviceDto, 'test'),
       ).rejects.toMatchObject({ status: 400 });
     },
   );
