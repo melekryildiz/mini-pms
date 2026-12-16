@@ -20,18 +20,32 @@ import { firstValueFrom, timeout } from 'rxjs';
 
 import { validateMeasurement } from './measurement-validator.js';
 
+// Gateway replikalarının dinlediği
+// anlık ölçüm Redis Pub/Sub kanalı.
+const INSTANT_CHANNEL = 'ws:instant';
 /**
  * Karşılaştırma ve yazma Redis'te tek işlem olarak çalışır.
  * İki mesaj aynı anda gelse bile eski dönem yeninin üzerine yazılmaz.
  */
 const UPDATE_LATEST = `
-  local current = redis.call('HGET', KEYS[1], 'periodStartMs')
+
+  -- Redis içerisindeki mevcut ölçüm zamanını oku.
+  local current = redis.call(
+    'HGET',
+    KEYS[1],
+    'periodStartMs'
+  )
+
+  -- Gelen ölçüm zamanını sayıya dönüştür.
   local incoming = tonumber(ARGV[1])
 
+  -- Daha eski veya aynı ölçüm geldiyse
+  -- cache'i güncelleme ve bildirim yayınlama.
   if current and tonumber(current) >= incoming then
     return 0
   end
 
+  -- En güncel ölçümü Redis Hash içerisine yaz.
   redis.call(
     'HSET',
     KEYS[1],
@@ -39,6 +53,16 @@ const UPDATE_LATEST = `
     'measurement', ARGV[2]
   )
 
+  -- Yeni ölçümü Gateway replikalarına yayınla.
+  -- ARGV[3] = ws:instant
+  -- ARGV[2] = JSON ölçüm verisi
+  redis.call(
+    'PUBLISH',
+    ARGV[3],
+    ARGV[2]
+  )
+
+  -- Güncelleme gerçekleştirildi.
   return 1
 `;
 
@@ -59,13 +83,26 @@ export class MeasurementLatestService implements OnApplicationShutdown {
   async updateIfNewer(measurement: MeasurementEvent): Promise<boolean> {
     const key = `mpms:measurement:latest:${measurement.deviceId}`;
 
-    const result = await this.redisService.getClient().eval(
-      UPDATE_LATEST,
-      1, // Script'in kullanacağı key sayısı.
-      key,
-      String(Date.parse(measurement.periodStart)),
-      JSON.stringify(measurement),
-    );
+    const result = await this.redisService
+  .getClient()
+  .eval(
+
+    UPDATE_LATEST,
+    1,
+
+    // Redis cache anahtarı.
+    key,
+
+    // ARGV[1] Ölçüm zamanı.
+    String(Date.parse(measurement.periodStart)),
+
+    // ARGV[2] Ölçüm verisi.
+    JSON.stringify(measurement),
+
+    // ARGV[3]  Yayın yapılacak Redis kanalı.
+    INSTANT_CHANNEL,
+
+  );
 
     if (result !== 0 && result !== 1) {
       throw new Error('Redis güncellemesi beklenmeyen sonuç döndürdü.');
@@ -103,11 +140,25 @@ export class MeasurementLatestService implements OnApplicationShutdown {
 
       // Mevcut atomik tarih kontrolümüzü koruyoruz.
       pipeline.eval(
+
+        // Her cihaz için aynı atomik güncelleme script'i.
         UPDATE_LATEST,
+
+        // Redis key sayısı.
         1,
+
+        // KEYS[1]
         key,
+
+        // ARGV[1]  Ölçüm zamanı.
         String(Date.parse(measurement.periodStart)),
+
+        // ARGV[2] Ölçüm verisi.
         JSON.stringify(measurement),
+
+        // ARGV[3]  Redis Pub/Sub kanalı.
+        INSTANT_CHANNEL,
+
       );
     }
 

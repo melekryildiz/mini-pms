@@ -20,3 +20,7 @@ allowBuilds:
   sharp: false
   esbuild: true
   '@scarf/scarf': false
+
+# Node 24 warns on a negative delay when KafkaJS has no pending requests.
+patchedDependencies:
+  kafkajs@2.2.4: patches/kafkajs-2.2.4.patch

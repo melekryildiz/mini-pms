@@ -8,6 +8,8 @@ import { dirname, join } from 'node:path';
 async function bootstrap() {
   // NestJS API Gateway uygulamasını oluştur.
   const app = await NestFactory.create(AppModule);
+  // SIGTERM sırasında Kafka ve Redis bağlantılarını kapat.
+  app.enableShutdownHooks();
 
   // Gelen verileri DTO kurallarına göre doğrula.
   app.useGlobalPipes(
