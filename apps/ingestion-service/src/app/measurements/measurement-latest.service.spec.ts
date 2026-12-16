@@ -1,4 +1,5 @@
-import { RedisService } from '@mini-pms/redis';
+import { Test } from '@nestjs/testing';
+import { RedisModule, RedisService } from '@mini-pms/redis';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { MeasurementEvent } from '@mini-pms/contracts';
 import { MeasurementLatestService } from './measurement-latest.service';
@@ -55,6 +56,7 @@ describe('MeasurementLatestService pipeline', () => {
       'mpms:measurement:latest:3',
       String(Date.parse(newest.periodStart)),
       JSON.stringify(newest),
+      'ws:instant',
     ]);
     expect(exec).toHaveBeenCalledTimes(1);
   });
@@ -87,3 +89,61 @@ describe('MeasurementLatestService pipeline', () => {
     ).rejects.toBe(error);
   });
 });
+
+// Yalnızca geçici, izole Redis konteynerinin portuyla çalıştır.
+const port = process.env.MEASUREMENT_TEST_REDIS_PORT;
+const redisTest = port ? it : it.skip;
+redisTest(
+  'yalnızca güncellenen sayaçların son değerini ws:instant kanalına yayınlar',
+  async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        RedisModule.forRoot({
+          options: { host: '127.0.0.1', port: Number(port) },
+        }),
+      ],
+    }).compile();
+    const redis = moduleRef.get(RedisService);
+    const client = redis.getClient();
+    const subscriber = client.duplicate();
+    const service = new MeasurementLatestService(redis, {} as ClientProxy);
+    const id = String(Date.now());
+    const second = String(Number(id) + 1);
+    const key = 'mpms:measurement:latest:' + id;
+    const messages: string[] = [];
+    try {
+      await service.updateIfNewer(measurement(id, '10:15'));
+      subscriber.on('message', (_, data) => messages.push(data));
+      await subscriber.subscribe('ws:instant');
+      const times = ['10:00', '10:15', '10:30', '10:30', '10:45'];
+      const results = [];
+      for (const time of times)
+        results.push(await service.updateIfNewer(measurement(id, time)));
+      expect(results).toEqual([false, false, true, false, true]);
+      const last = measurement(id, '10:45');
+      expect(await client.hget(key, 'measurement')).toBe(JSON.stringify(last));
+      const newest = measurement(second, '11:15');
+      expect(
+        await service.updateManyIfNewer([
+          measurement(id, '10:30'),
+          newest,
+          measurement(second, '11:00'),
+          newest,
+        ]),
+      ).toBe(1);
+      // PONG gelene kadar önceki yayınlar abone tarafından okunmuş olur.
+      await subscriber.ping();
+      expect(messages.map((data) => JSON.parse(data))).toEqual([
+        measurement(id, '10:30'),
+        last,
+        newest,
+      ]);
+      expect(
+        await client.hget('mpms:measurement:latest:' + second, 'measurement'),
+      ).toBe(JSON.stringify(newest));
+    } finally {
+      subscriber.disconnect();
+      await moduleRef.close();
+    }
+  },
+);
