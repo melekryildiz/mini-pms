@@ -1,0 +1,36 @@
+{
+  "unitId": "1",
+  "unitName": "Merkez Fabrika",
+  "reportMonth": "Kasım 2026",
+  "periodType": "DAY",
+  "points": [
+    {
+      "periodStart": "2026-11-01T00:00:00.000Z",
+      "inductiveRatio": "18.50",
+      "capacitiveRatio": "9.20",
+      "inductiveLimit": "20.00",
+      "capacitiveLimit": "15.00"
+    },
+    {
+      "periodStart": "2026-11-02T00:00:00.000Z",
+      "inductiveRatio": "22.30",
+      "capacitiveRatio": "10.40",
+      "inductiveLimit": "20.00",
+      "capacitiveLimit": "15.00"
+    },
+    {
+      "periodStart": "2026-11-03T00:00:00.000Z",
+      "inductiveRatio": "16.80",
+      "capacitiveRatio": "17.50",
+      "inductiveLimit": "20.00",
+      "capacitiveLimit": "15.00"
+    },
+    {
+      "periodStart": "2026-11-04T00:00:00.000Z",
+      "inductiveRatio": null,
+      "capacitiveRatio": null,
+      "inductiveLimit": "20.00",
+      "capacitiveLimit": "15.00"
+    }
+  ]
+}

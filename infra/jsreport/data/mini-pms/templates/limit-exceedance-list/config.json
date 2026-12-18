@@ -1,0 +1,27 @@
+{
+    "name": "limit-exceedance-list",
+    "engine": "handlebars",
+    "recipe": "html-to-xlsx",
+    "data": {
+        "shortid": "cd4Fom-SM"
+    },
+    "shortid": "MdsSFYjdZ",
+    "htmlToXlsx": {
+        "htmlEngine": "chrome"
+    },
+    "creationDate": {
+        "$$date": 1797594163408
+    },
+    "modificationDate": {
+        "$$date": 1797594610228
+    },
+    "inheritedReadPermissions": [],
+    "inheritedEditPermissions": [],
+    "_id": "wuTym47EMuncP4Si",
+    "$entitySet": "templates",
+    "scripts": [
+        {
+            "shortid": "4UZUECw"
+        }
+    ]
+}
