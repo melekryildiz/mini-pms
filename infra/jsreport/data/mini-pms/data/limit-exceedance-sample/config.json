@@ -1,0 +1,14 @@
+{
+    "shortid": "cd4Fom-SM",
+    "name": "limit-exceedance-sample",
+    "creationDate": {
+        "$$date": 1797594116658
+    },
+    "modificationDate": {
+        "$$date": 1797594116658
+    },
+    "inheritedReadPermissions": [],
+    "inheritedEditPermissions": [],
+    "_id": "egzVFM7KgFer9AIM",
+    "$entitySet": "data"
+}

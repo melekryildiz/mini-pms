@@ -1,0 +1,23 @@
+{
+    "name": "monthly-reactive",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "data": {
+        "shortid": "xACvfAswz"
+    },
+    "shortid": "fkNI3AjiP",
+    "chrome": {
+        "printBackground": true,
+        "waitForJS": true
+    },
+    "creationDate": {
+        "$$date": 1797591979136
+    },
+    "modificationDate": {
+        "$$date": 1797593539573
+    },
+    "inheritedReadPermissions": [],
+    "inheritedEditPermissions": [],
+    "_id": "fGJ4D0rHvkJJXMQV",
+    "$entitySet": "templates"
+}

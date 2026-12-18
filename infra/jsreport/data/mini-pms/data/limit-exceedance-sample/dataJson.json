@@ -1,0 +1,22 @@
+{
+  "exceedances": [
+    {
+      "unitId": "1",
+      "unitName": "Merkez Fabrika",
+      "periodStart": "2026-11-02T00:00:00Z",
+      "limitType": "INDUCTIVE",
+      "actualValue": "22.30",
+      "limitValue": "20.00",
+      "measureUnit": "%"
+    },
+    {
+      "unitId": "1",
+      "unitName": "Merkez Fabrika",
+      "periodStart": "2026-11-03T00:00:00Z",
+      "limitType": "CAPACITIVE",
+      "actualValue": "17.50",
+      "limitValue": "15.00",
+      "measureUnit": "%"
+    }
+  ]
+}

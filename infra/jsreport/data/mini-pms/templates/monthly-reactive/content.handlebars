@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+
+    <!-- Ortak CSS dosyamız -->
+    <style>
+        {{asset "/mini-pms/assets/common.css"}}
+    </style>
+
+    <!-- Yerel Chart.js kütüphanemiz -->
+    <script>
+        {{{asset "/mini-pms/assets/chart.umd.js"}}}
+    </script>
+</head>
+
+<body>
+
+    <!-- Raporun ana başlığı -->
+    <h1 class="report-title">
+        Aylık Reaktif Enerji Raporu
+    </h1>
+
+    <!-- JSON'dan gelen birim ve dönem bilgileri -->
+    <div class="report-info">
+        <p>
+            <strong>Birim:</strong>
+            {{unitName}}
+        </p>
+
+        <p>
+            <strong>Rapor Dönemi:</strong>
+            {{reportMonth}}
+        </p>
+    </div>
+
+    <!-- Grafik başlığı -->
+    <h2 class="section-title">
+        Reaktif Enerji Oranları Grafiği
+    </h2>
+
+    <!-- Grafiğin çizileceği alan -->
+    <div style="width: 100%; height: 280px;">
+        <canvas id="reactiveChart"></canvas>
+    </div>
+
+    <!-- Günlük ölçüm tablosunun başlığı -->
+    <h2 class="section-title">
+        Günlük Reaktif Enerji Oranları
+    </h2>
+
+    <table class="report-table">
+
+        <!-- Sabit tablo başlıkları -->
+        <thead>
+            <tr>
+                <th>Tarih</th>
+                <th>Endüktif Oran</th>
+                <th>Endüktif Limit</th>
+                <th>Kapasitif Oran</th>
+                <th>Kapasitif Limit</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            <!-- points dizisindeki her eleman için
+                 yeni bir tablo satırı oluşturuyoruz. -->
+            {{#each points}}
+
+            <tr>
+
+                <!-- Tarihi Türkçe formatta gösteriyoruz. -->
+                <td>
+                    {{formatDate periodStart}}
+                </td>
+
+                <!-- Endüktif oranı limite göre renklendiriyoruz. -->
+                <td class="{{getRatioClass inductiveRatio inductiveLimit}}">
+                    {{formatPercentage inductiveRatio}}
+                </td>
+
+                <td>
+                    {{formatPercentage inductiveLimit}}
+                </td>
+
+                <!-- Kapasitif oranı limite göre renklendiriyoruz. -->
+                <td class="{{getRatioClass capacitiveRatio capacitiveLimit}}">
+                    {{formatPercentage capacitiveRatio}}
+                </td>
+
+                <td>
+                    {{formatPercentage capacitiveLimit}}
+                </td>
+
+            </tr>
+
+            <!-- Dizi boşsa gösterilecek mesaj -->
+            {{else}}
+
+            <tr>
+                <td colspan="5">
+                    Bu döneme ait ölçüm verisi bulunamadı.
+                </td>
+            </tr>
+
+            {{/each}}
+
+        </tbody>
+
+    </table>
+
+    <script>
+
+        // Handlebars ile JSON verilerini JavaScript dizisine aktarıyoruz.
+        const rows = [
+            {{#each points}}
+                [
+                    '{{formatDate periodStart}}',
+                    '{{inductiveRatio}}',
+                    '{{capacitiveRatio}}',
+                    '{{inductiveLimit}}',
+                    '{{capacitiveLimit}}'
+                ],
+            {{/each}}
+        ]
+
+        // Her grafik çizgisi için ortak yapı oluşturur.
+        function series(label, index, color, limit = false) {
+
+            return {
+
+                // Grafikte görünecek çizgi adı
+                label,
+
+                // İlgili sütundaki değerleri sayıya dönüştürür.
+                data: rows.map(row =>
+                    row[index] === '' ? null : Number(row[index])
+                ),
+
+                // Çizgi rengi
+                borderColor: color,
+
+                // Noktaların rengi
+                backgroundColor: color,
+
+                // Limit çizgileri kesikli olsun.
+                borderDash: limit ? [5, 4] : [],
+
+                // Limit çizgilerinde nokta gösterme.
+                pointRadius: limit ? 0 : 3,
+
+                // Eksik verilerin üzerinden çizgi geçirme.
+                spanGaps: false
+            }
+        }
+
+        // Canvas hazır olduktan sonra oranları ve limitleri çiz.
+        new Chart(document.getElementById('reactiveChart'), {
+            type: 'line',
+            data: {
+                labels: rows.map(row => row[0]),
+                datasets: [
+                    series('Endüktif', 1, '#1d4ed8'),
+                    series('Kapasitif', 2, '#0f766e'),
+                    series('Endüktif limit', 3, '#dc2626', true),
+                    series('Kapasitif limit', 4, '#b45309', true)
+                ]
+            },
+            options: {
+                // PDF için çizimi animasyon olmadan tamamla.
+                animation: false,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Oran (%)' }
+                    }
+                }
+            }
+        })
+
+        // Chrome artık PDF çıktısını alabilir.
+        window.JSREPORT_READY_TO_START = true
+    </script>
+</body>
+</html>

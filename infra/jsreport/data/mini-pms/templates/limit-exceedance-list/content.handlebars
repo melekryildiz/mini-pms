@@ -1,0 +1,79 @@
+<!-- Ortak CSS dosyamızı kullanıyoruz. -->
+<style>
+    {{asset "/mini-pms/assets/common.css"}}
+</style>
+
+<!-- Excel çalışma sayfası -->
+<table class="report-table" name="Aşımlar">
+
+    <!-- Başlık satırı -->
+    <thead>
+        <tr>
+            <th>Tarih</th>
+            <th>Birim</th>
+            <th>Limit Türü</th>
+            <th>Ölçüm</th>
+            <th>Limit</th>
+            <th>Ölçü Birimi</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        <!-- Her limit aşımı için yeni satır oluşturuyoruz. -->
+        {{#each exceedances}}
+
+        <tr>
+
+            <!-- Excel tarih hücresi -->
+            <td
+                data-cell-type="date"
+                data-cell-format-str="dd.mm.yyyy">
+                {{periodStart}}
+            </td>
+
+            <!-- Organizasyon biriminin adı -->
+            <td>
+                {{unitName}}
+            </td>
+
+            <!-- Aşılan limitin türü -->
+            <td>
+                {{limitType}}
+            </td>
+
+            <!-- Gerçekleşen ölçüm değeri -->
+            <td
+                data-cell-type="number"
+                data-cell-format-str="0.00">
+                {{actualValue}}
+            </td>
+
+            <!-- Tanımlanmış limit değeri -->
+            <td
+                data-cell-type="number"
+                data-cell-format-str="0.00">
+                {{limitValue}}
+            </td>
+
+            <!-- Ölçü birimi -->
+            <td>
+                {{measureUnit}}
+            </td>
+
+        </tr>
+
+        <!-- Hiç aşım yoksa -->
+        {{else}}
+
+        <tr>
+            <td colspan="6">
+                Bu dönemde limit aşımı bulunmamaktadır.
+            </td>
+        </tr>
+
+        {{/each}}
+
+    </tbody>
+
+</table>
