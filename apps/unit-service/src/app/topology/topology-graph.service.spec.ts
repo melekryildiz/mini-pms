@@ -388,6 +388,7 @@ function createDevice(
     organization_unit_id: '20',
     serial_no: 'SERIAL-50',
     role: 'METER',
+    multiplier: '1',
     metadata: {},
     is_active: true,
     is_deleted: false,

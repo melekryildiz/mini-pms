@@ -1,23 +1,18 @@
 import type { ExecutionContext } from '@nestjs/common';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
-import type { Reflector } from '@nestjs/core';
+import { Reflector } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
+import { IS_PUBLIC_KEY } from './decorators/public.decorator';
+import { AuthModule } from './auth.module';
+import { JwtAuthGuard } from './jwt-auth.guard';
+import { JwtTokenService } from './jwt-token.service';
+import { RolesGuard } from './roles.guard';
 
-// JwtAuthGuard modül yüklenirken issuer'ı doğrular. Test sahte bir URL kullanır;
-// eksik Bearer testi JWKS'e veya ağa hiçbir zaman ulaşmaz.
-process.env.KEYCLOAK_ISSUER = 'http://keycloak.test/realms/mini-pms';
-
-// jose v6 ESM paketidir; bu CommonJS Jest projesinde ağ gerektirmeyen guard
-// dallarını test ederken modülü küçük bir sahteyle değiştiriyoruz.
+// Jest'in CommonJS ortamında JOSE yüklenmeden modül bağlantılarını test et.
 jest.mock('jose', () => ({
-  createRemoteJWKSet: jest.fn(() => jest.fn()),
+  createRemoteJWKSet: jest.fn(),
   jwtVerify: jest.fn(),
 }));
-
-// require, yukarıdaki güvenli test issuer'ı atandıktan sonra modülü yükler.
-const { JwtAuthGuard } =
-  require('./jwt-auth.guard') as typeof import('./jwt-auth.guard');
-const { RolesGuard } =
-  require('./roles.guard') as typeof import('./roles.guard');
 
 function executionContext(request: object): ExecutionContext {
   return {
@@ -35,16 +30,66 @@ function executionContext(request: object): ExecutionContext {
 }
 
 describe('API Gateway authentication and authorization guards', () => {
-  it('returns the 401 exception used by protected endpoints without Bearer token', async () => {
-    const reflector = {
-      getAllAndOverride: jest.fn().mockReturnValue(false),
-    } as unknown as Reflector;
-    const guard = new JwtAuthGuard(reflector);
-    const context = executionContext({ headers: {} });
+  describe('JwtAuthGuard', () => {
+    const verifyToken = jest.fn();
+    let guard: JwtAuthGuard;
 
-    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
-      UnauthorizedException,
+    beforeEach(async () => {
+      verifyToken.mockReset();
+      // Guard, AuthModule tarafından dışa açılan servisi kullanabilmeli.
+      const moduleRef = await Test.createTestingModule({
+        imports: [AuthModule],
+        providers: [JwtAuthGuard],
+      })
+        .overrideProvider(JwtTokenService)
+        .useValue({ verifyToken })
+        .compile();
+
+      guard = moduleRef.get(JwtAuthGuard);
+    });
+
+    it('allows public endpoints without verifying a token', async () => {
+      const context = executionContext({});
+      const handler = context.getHandler();
+      Reflect.defineMetadata(IS_PUBLIC_KEY, true, handler);
+      context.getHandler = () => handler;
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(verifyToken).not.toHaveBeenCalled();
+    });
+
+    it.each([undefined, 'Basic abc', 'Bearer   '])(
+      'rejects an unusable authorization header (%s) before verification',
+      async (authorization) => {
+        const context = executionContext({ headers: { authorization } });
+        await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+          UnauthorizedException,
+        );
+        expect(verifyToken).not.toHaveBeenCalled();
+      },
     );
+
+    it('passes the bare token to the service and attaches the verified user', async () => {
+      const user = { sub: 'user-123' };
+      verifyToken.mockResolvedValue(user);
+      const request = { headers: { authorization: 'Bearer abc' } };
+
+      await expect(guard.canActivate(executionContext(request))).resolves.toBe(
+        true,
+      );
+      expect(verifyToken).toHaveBeenCalledWith('abc');
+      expect(request).toHaveProperty('user', user);
+    });
+
+    it('returns 401 when verification fails', async () => {
+      verifyToken.mockRejectedValue(new Error('expired'));
+      const request = { headers: { authorization: 'Bearer expired' } };
+
+      await expect(
+        guard.canActivate(executionContext(request)),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(request).not.toHaveProperty('user');
+    });
   });
 
   it('returns the 403 exception when viewer calls an admin endpoint', () => {

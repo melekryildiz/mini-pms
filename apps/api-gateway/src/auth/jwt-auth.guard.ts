@@ -1,4 +1,3 @@
-
 import {
   CanActivate,
   ExecutionContext,
@@ -8,108 +7,69 @@ import {
 
 import { Reflector } from '@nestjs/core';
 
-import {
-  createRemoteJWKSet,
-  jwtVerify,
-} from 'jose';
-
 import type { Request } from 'express';
 
 import { IS_PUBLIC_KEY } from './decorators/public.decorator';
 
-// Keycloak'un JWT'leri hangi realm üzerinden ürettiği.
-const issuer = process.env.KEYCLOAK_ISSUER;
-
-if (!issuer) {
-  throw new Error(
-    'KEYCLOAK_ISSUER environment variable is required',
-  );
-}
-
-// JWT'nin hangi API için kullanılabileceğini kontrol eder.
-const audience = 'mini-pms-api';
-
-// Keycloak'un public key adresi.
-const jwksUri = new URL(
-  `${issuer}/protocol/openid-connect/certs`,
-);
-
-// Public key'leri gerektiğinde getirir ve cache'ler.
-const JWKS = createRemoteJWKSet(jwksUri);
+// Ortak JWT doğrulama servisimizi içeri aktarıyoruz.
+import { JwtTokenService } from './jwt-token.service';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
+    // Endpoint üzerindeki decorator bilgilerini okumamızı sağlar.
     private readonly reflector: Reflector,
+
+    // JWT doğrulama işlemini ortak servise devrediyoruz.
+    private readonly jwtTokenService: JwtTokenService,
   ) {}
 
-  async canActivate(
-    context: ExecutionContext,
-  ): Promise<boolean> {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    // 1. Endpoint @Public() ile işaretlenmiş mi?
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
 
-    // 1. Endpoint @Public() olarak işaretlenmiş mi?
-    const isPublic = this.reflector.getAllAndOverride<boolean>(
-      IS_PUBLIC_KEY,
-      [
-        context.getHandler(),
-        context.getClass(),
-      ],
-    );
-
-    // Public endpoint'lerde JWT zorunlu değildir.
+    // Public endpoint için token kontrolü yapma.
     if (isPublic) {
       return true;
     }
 
-    // 2. HTTP request nesnesini al.
-    const request = context
-      .switchToHttp()
-      .getRequest<Request>();
+    // 2. Gelen HTTP isteğini al.
+    const request = context.switchToHttp().getRequest<Request>();
 
-    // 3. Authorization header'ını kontrol et.
+    // 3. Authorization header'ını oku.
     const authorization = request.headers.authorization;
 
+    // Bearer formatında token gönderilmiş mi?
     if (!authorization?.startsWith('Bearer ')) {
-      throw new UnauthorizedException(
-        'Bearer token is required',
-      );
+      throw new UnauthorizedException('Bearer token is required');
     }
 
-    // "Bearer " kısmını çıkar ve JWT'yi al.
+    // "Bearer " kısmını çıkar ve token'ı elde et.
     const token = authorization.slice(7).trim();
 
+    // Boş token gönderilmesini engelle.
     if (!token) {
-      throw new UnauthorizedException(
-        'Access token is missing',
-      );
+      throw new UnauthorizedException('Access token is missing');
     }
 
     try {
-      // 4. Token imzasını, issuer, audience ve
-      // geçerlilik süresini doğrula.
-      const { payload } = await jwtVerify(
-        token,
-        JWKS,
-        {
-          issuer,
-          audience,
-          algorithms: ['RS256'],
-        },
-      );
+      // 4. Token doğrulamasını ortak servise yaptır.
+      const payload = await this.jwtTokenService.verifyToken(token);
 
       // 5. Doğrulanmış kullanıcı bilgilerini
-      // request.user içine ekle.
+      // HTTP request nesnesine ekle.
       Object.assign(request, {
         user: payload,
       });
 
-      // 6. İsteğin controller'a ulaşmasına izin ver.
+      // 6. İsteğin devam etmesine izin ver.
       return true;
-
     } catch {
-      throw new UnauthorizedException(
-        'Invalid or expired access token',
-      );
+      // Token geçersizse HTTP 401 döndür.
+      throw new UnauthorizedException('Invalid or expired access token');
     }
   }
 }

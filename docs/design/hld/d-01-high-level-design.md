@@ -152,6 +152,7 @@ flowchart TB
     Redis[("Redis Pub/Sub
     ws:instant
     ws:alarm
+    ws:calculation
     ws:report")]
 
     B1["Browser 1"]
@@ -172,7 +173,45 @@ flowchart TB
 1. Gateway replicas consume Kafka events through the `mpms-gateway` consumer group.
 2. Kafka distributes events according to partition assignments.
 3. The consuming Gateway publishes notifications to Redis Pub/Sub.
-4. All Gateway replicas subscribe to `ws:instant`, `ws:alarm`, and `ws:report`.
+4. All Gateway replicas subscribe to `ws:instant`, `ws:alarm`, `ws:calculation`, and `ws:report`.
 5. Each Gateway forwards notifications to its connected WebSocket clients.
 6. WebSocket connections require authentication and authorization.
 7. Redis Pub/Sub does not retain missed notifications.
+
+### Local realtime setup
+
+Create the three Gateway topics on a fresh single-broker environment before
+starting the Gateway. The consumer disables automatic topic creation.
+
+```sh
+for topic in mpms.alarm.event mpms.calculation.result mpms.report.completed; do
+  partitions=3
+  if [ "$topic" = mpms.report.completed ]; then partitions=1; fi
+  docker exec mini-pms-kafka /opt/kafka/bin/kafka-topics.sh \
+    --bootstrap-server localhost:9092 --create --if-not-exists \
+    --topic "$topic" --partitions "$partitions" --replication-factor 1
+done
+```
+
+The realm import defines the groups and the multivalued `unit_ids` mapper in
+`mini-pms-api-scope`. User accounts and memberships are environment-specific.
+For the local test dataset assign `testuser` to `ankara-region` (11) and
+`vieweruser` to `test-group` (80, 81). Only administrators should manage these
+attributes. Use a fresh access token after changing membership.
+
+Connect a Socket.IO client to `/realtime` with WebSocket transport and
+`auth.token`. Each connection joins its own `user:<sub>` room. The viewer,
+operator and admin roles can join the explicit `unit:<id>` rooms in
+`unit_ids`. Missing or malformed lists grant no unit rooms. Clients must
+reconnect with a renewed token after expiry.
+
+| Source | Redis channel | Socket.IO event | Target |
+| --- | --- | --- | --- |
+| Ingestion Service latest-value Lua script | ws:instant | instant | organizationUnitId |
+| mpms.alarm.event | ws:alarm | alarm | unitId |
+| mpms.calculation.result | ws:calculation | calculation.result | unitId |
+| mpms.report.completed | ws:report | report.status | userId (Keycloak sub) |
+
+Report events must include a string `reportRequestId`, the owner's `userId`
+and a status of `COMPLETED` or `FAILED`. The audit username is separate from
+the Keycloak subject. After reconnecting, fetch the current values via HTTP.

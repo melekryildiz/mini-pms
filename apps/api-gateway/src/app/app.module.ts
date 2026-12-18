@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { RedisModule, type RedisModuleOptions } from '@mini-pms/redis';
+import { ConfigModule } from '@nestjs/config';
+import { GatewayRedisModule } from './config/gateway-redis.module';
 
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+// Ortak JWT doğrulama servisini sağlayan modül.
+import { AuthModule } from '../auth/auth.module';
+import { RealtimeModule } from './realtime/realtime.module';
 
 // Gateway'in genel controller ve service dosyaları.
 import { AppController } from './app.controller';
@@ -24,45 +27,10 @@ import { ReactiveLimitsController } from './reactive-limits/reactive-limits.cont
 import { ReactiveLimitsService } from './reactive-limits/reactive-limits.service.js';
 import { RolesGuard } from '../auth/roles.guard';
 import { CalculationsController } from './calculations/calculations.controller.js';
+import { AlarmsController } from './alarms/alarms.controller.js';
 
 import { AuthController } from '../auth/auth.controller';
-import {
-  CACHE_CONFIG_KEY,
-  gatewayCacheConfig,
-  type GatewayCacheConfig,
-} from './config/cache.config';
-
-/**
- * ConfigService içinden Gateway cache yapılandırmasını tipli olarak okur.
- * Eksik veya yanlış provider bağlanırsa uygulama sessizce yanlış ayarla
- * çalışmak yerine başlangıçta anlaşılır bir hata verir.
- */
-function readGatewayCacheConfig(dependency: unknown): GatewayCacheConfig {
-  if (!(dependency instanceof ConfigService)) {
-    throw new Error('Gateway Redis factory requires ConfigService');
-  }
-
-  return dependency.getOrThrow<GatewayCacheConfig>(CACHE_CONFIG_KEY);
-}
-
-/**
- * Ortak RedisModule'ün anlayacağı bağlantı seçeneklerini üretir.
- * RedisModule bu seçeneklerle Gateway process'i başına tek client oluşturur.
- */
-function createRedisOptions(dependency: unknown): RedisModuleOptions {
-  const cacheConfig = readGatewayCacheConfig(dependency);
-
-  return {
-    options: {
-      host: cacheConfig.redis.host,
-      port: cacheConfig.redis.port,
-
-      // İlk cache isteğinde bağlantı kurma gecikmesi yaşanmaması için client
-      // Gateway açılırken Redis bağlantısını başlatır.
-      lazyConnect: false,
-    },
-  };
-}
+import { gatewayCacheConfig } from './config/cache.config';
 
 @Module({
   imports: [
@@ -75,17 +43,24 @@ function createRedisOptions(dependency: unknown): RedisModuleOptions {
       load: [gatewayCacheConfig],
     }),
 
-    /**
-     * Gateway genelinde paylaşılacak tek Redis client'ını oluşturur.
-     */
-    RedisModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: createRedisOptions,
-    }),
+    // Gateway genelinde ortak Redis bağlantısını kullan.
+    GatewayRedisModule,
 
     // Her hedef kuyruğu için ayrı RPC client; hata/timeout yönetimi ortaktır.
     ClientsModule.register([
+      {
+        // Alarm Service aynı kuyrukta alarm.ack ve alarm.close komutlarını dinler.
+        name: 'ALARM_SERVICE',
+        transport: Transport.RMQ,
+        options: {
+          urls: [
+            process.env.RABBITMQ_URL ??
+              'amqp://mpms:mpms_dev_password@localhost:5672',
+          ],
+          queue: 'mpms.alarm.rpc',
+          queueOptions: { durable: true },
+        },
+      },
       {
         // Service'lerde @Inject('UNIT_SERVICE') ile kullanılır.
         name: 'UNIT_SERVICE',
@@ -136,6 +111,8 @@ function createRedisOptions(dependency: unknown): RedisModuleOptions {
         },
       },
     ]),
+    AuthModule,
+    RealtimeModule,
   ],
 
   // HTTP isteklerini karşılayan controller'lar.
@@ -146,6 +123,7 @@ function createRedisOptions(dependency: unknown): RedisModuleOptions {
     AuthController,
     ReactiveLimitsController,
     CalculationsController,
+    AlarmsController,
   ],
 
   // Controller'ların kullandığı servisler.

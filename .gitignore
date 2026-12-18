@@ -18,12 +18,11 @@ out
 vitest.config.*.timestamp*
 .vitest
 
-# jsreport runtime data
-/infra/jsreport/data/
+# Studio'da yalnızca mini-pms klasörünü sürümle.
+/infra/jsreport/data/*
+!/infra/jsreport/data/mini-pms/
 
 *.tsbuildinfo
-# jsreport runtime data
-infra/jsreport/data/
 
 # Local Postman workspace
 .postman/

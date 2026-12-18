@@ -68,7 +68,7 @@ describe('UnitsService', () => {
   });
 
   it('Unit isteklerini varsayılan Unit clientına göndermeye devam eder', async () => {
-    await service.findAll({ page: '1', limit: '10' });
+    await service.findAll(new ListUnitsQueryDto());
     expect(mockClient.send).toHaveBeenCalled();
     expect(mockInstantClient.send).not.toHaveBeenCalled();
   });
