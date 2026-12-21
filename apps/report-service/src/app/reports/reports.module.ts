@@ -1,3 +1,4 @@
+import { MonthlyReportsService } from './monthly-reports.service';
 import { Module } from '@nestjs/common';
 import { ClientsModule } from '@nestjs/microservices';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -19,6 +20,6 @@ import { reportTransport } from './transport';
     ]),
   ],
   controllers: [ReportsController, ReportWorker],
-  providers: [ReportsService, ReportRenderer],
+  providers: [ReportsService, ReportRenderer, MonthlyReportsService],
 })
 export class ReportsModule {}
