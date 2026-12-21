@@ -30,6 +30,22 @@ export const navigationSections: ReadonlyArray<{
  */
 export const navigationItems: readonly NavigationItem[] = [
   {
+    label: 'Alarmlar',
+    href: '/alarms',
+    description: 'Limit aşımlarını takip et',
+    icon: '!',
+    section: 'monitoring',
+    roles: ['admin', 'operator', 'viewer'],
+  },
+  {
+    label: 'Raporlar',
+    href: '/reports',
+    description: 'Rapor talep et ve indir',
+    icon: 'R',
+    section: 'monitoring',
+    roles: ['admin', 'operator', 'viewer'],
+  },
+  {
     label: 'Anlık İzleme',
     href: '/instant-values',
     description: 'Sayaçların son ölçümlerini görüntüle',

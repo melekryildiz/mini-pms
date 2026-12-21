@@ -81,7 +81,7 @@ describe('F3-T6 anlık izleme', () => {
     expect(screen.queryByText('SAYAC-10')).toBeNull();
   });
 
-  it('30 saniyede yeniden alır; yeni ölçüm gelmezse yaş ilerler ve rozet amber olur', async () => {
+  it('30 saniyede HTTP isteğini tekrarlamaz; yeni ölçüm gelmezse yaş ilerler ve rozet amber olur', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-23T10:29:30Z'));
     mount();
@@ -105,9 +105,11 @@ describe('F3-T6 anlık izleme', () => {
       mocks.apiClient.mock.calls.filter(([path]) =>
         path.includes('instant-values'),
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(screen.getByText('Haberleşme yok').className).toContain('--stale');
-    expect(screen.getByText('Son ölçümün üzerinden 30 dakika geçti.')).toBeTruthy();
+    expect(
+      screen.getByText('Son ölçümün üzerinden 30 dakika geçti.'),
+    ).toBeTruthy();
     expect(screen.getByText('23.11.2026 13:00')).toBeTruthy();
   });
 

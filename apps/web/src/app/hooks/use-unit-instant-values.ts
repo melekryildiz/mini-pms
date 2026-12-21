@@ -32,13 +32,8 @@ export function useUnitInstantValues(unitId: string | null) {
       );
     },
 
-    // Ekran açıkken 30 saniyede bir yeniden iste.
-    refetchInterval: 30_000,
-    // Sekme arka plandayken de polling iste; tarayıcı zamanlayıcıları
-    // yavaşlatabilir. Geri dönüldüğünde ayrıca güncel veriyi al.
-    refetchIntervalInBackground: true,
-    refetchOnWindowFocus: true,
-
+    // İlk HTTP görüntüsünden sonra güncellemeleri Socket.IO sağlar.
+    refetchOnWindowFocus: false,
     retry: (failureCount, error) => {
       // Yetki veya yanlış istek gibi hataları tekrar denemek çözmez.
       if (

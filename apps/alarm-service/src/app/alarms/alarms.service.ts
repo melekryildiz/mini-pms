@@ -466,4 +466,48 @@ export class AlarmsService {
       // TypeORM transaction'ı commit eder.
     });
   }
+
+  // Gateway birim kapsamını doğrulanmış JWT'den oluşturur. null yalnızca admin içindir.
+  async list(unitIds: string[] | null, status: string | null, page: number) {
+    return this.dataSource.query(
+      `
+      SELECT a.id, a.organization_unit_id AS "unitId", u.name AS "unitName",
+             a.alarm_type AS "alarmType", a.status, a.occurrence_count AS "occurrenceCount",
+             a.last_seen_at AS "lastSeenAt", count(*) OVER()::int AS total
+      FROM mini_pms.alarm a JOIN mini_pms.organization_unit u ON u.id=a.organization_unit_id
+      WHERE ($1::bigint[] IS NULL OR u.id=ANY($1)) AND ($2::text IS NULL OR a.status=$2)
+      ORDER BY a.last_seen_at DESC,a.id DESC LIMIT 20 OFFSET $3`,
+      [unitIds, status, (page - 1) * 20],
+    );
+  }
+
+  async overview(unitIds: string[] | null) {
+    // Tekrarlayan açık alarm kritik, ilk oluşum uyarı kabul edilir.
+    const [summary] = await this.dataSource.query(
+      `
+      SELECT count(*) FILTER (WHERE occurrence_count > 1)::int AS critical,
+             count(*) FILTER (WHERE occurrence_count = 1)::int AS warning
+      FROM mini_pms.alarm WHERE status='OPEN'
+        AND ($1::bigint[] IS NULL OR organization_unit_id=ANY($1))`,
+      [unitIds],
+    );
+    // 15 dakikalık periyodun bitişinden itibaren 30 dakika.
+    const [meters] = await this.dataSource.query(
+      `
+      SELECT count(*)::int AS offline FROM mini_pms.device d
+      WHERE d.is_active AND NOT d.is_deleted AND ($1::bigint[] IS NULL OR d.organization_unit_id=ANY($1))
+        AND NOT EXISTS (SELECT 1 FROM mini_pms."interval" i
+          WHERE i.device_id=d.id AND i.period_start > now()-interval '45 minutes')`,
+      [unitIds],
+    );
+    const latest = await this.dataSource.query(
+      `
+      SELECT e.id,u.name AS "unitName",e.limit_type AS "alarmType",e.period_start AS "lastSeenAt",
+        e.actual_value AS actual,e.limit_value AS threshold
+      FROM mini_pms.limit_exceedance e JOIN mini_pms.organization_unit u ON u.id=e.organization_unit_id
+      WHERE ($1::bigint[] IS NULL OR u.id=ANY($1)) ORDER BY e.period_start DESC,e.id DESC LIMIT 5`,
+      [unitIds],
+    );
+    return { ...summary, ...meters, latest };
+  }
 }

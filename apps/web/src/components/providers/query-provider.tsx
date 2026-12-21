@@ -1,16 +1,9 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import {
-  QueryClient,
-  QueryClientProvider,
-} from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-export function QueryProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function QueryProvider({ children }: { children: ReactNode }) {
   // Her render'da yeni QueryClient oluşturmayalım.
   // Bu provider açık kaldığı sürece aynı client kullanılır.
   const [queryClient] = useState(
@@ -22,7 +15,7 @@ export function QueryProvider({
             retry: 1,
 
             // Sekmeye dönünce ayrıca istek başlatma.
-            // Anlık izleme için polling'i ayrı tanımlayacağız.
+            // Bağlantı yenilenince canlı ekranlar güncel veriyi ister.
             refetchOnWindowFocus: false,
           },
         },
@@ -30,8 +23,6 @@ export function QueryProvider({
   );
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {children}
-    </QueryClientProvider>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
 }
