@@ -86,6 +86,16 @@ export class RedisService implements OnApplicationShutdown {
       return;
     }
 
-    await this.client.quit();
+    // Bağlantı yokken QUIT gönderilemez. Yeniden bağlanma döngüsünü durdur.
+    if (this.client.status !== 'ready') {
+      this.client.disconnect();
+      return;
+    }
+    try {
+      await this.client.quit();
+    } catch {
+      // Kontrol ile QUIT arasında bağlantı kopmuş olabilir.
+      this.client.disconnect();
+    }
   }
 }

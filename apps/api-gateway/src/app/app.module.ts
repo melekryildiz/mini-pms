@@ -1,3 +1,4 @@
+import { ReportRequestsController } from './reports/report-requests.controller';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { GatewayRedisModule } from './config/gateway-redis.module';
@@ -48,6 +49,22 @@ import { gatewayCacheConfig } from './config/cache.config';
 
     // Her hedef kuyruğu için ayrı RPC client; hata/timeout yönetimi ortaktır.
     ClientsModule.register([
+      {
+        name: 'REPORT_SERVICE',
+        transport: Transport.RMQ,
+        options: {
+          urls: [
+            process.env.RABBITMQ_URL ??
+              'amqp://' +
+                encodeURIComponent(process.env.RABBITMQ_USER ?? '') +
+                ':' +
+                encodeURIComponent(process.env.RABBITMQ_PASSWORD ?? '') +
+                '@localhost:5672',
+          ],
+          queue: 'mpms.report',
+          queueOptions: { durable: true },
+        },
+      },
       {
         // Alarm Service aynı kuyrukta alarm.ack ve alarm.close komutlarını dinler.
         name: 'ALARM_SERVICE',
@@ -124,6 +141,7 @@ import { gatewayCacheConfig } from './config/cache.config';
     ReactiveLimitsController,
     CalculationsController,
     AlarmsController,
+    ReportRequestsController,
   ],
 
   // Controller'ların kullandığı servisler.

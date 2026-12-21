@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Controller,
-  HttpException,
-} from '@nestjs/common';
+import { BadRequestException, Controller, HttpException } from '@nestjs/common';
 import { MessagePattern, Payload, RpcException } from '@nestjs/microservices';
 
 import { ReactiveReportService } from './reactive-report.service.js';
@@ -37,4 +33,16 @@ export class ReactiveReportRpcController {
       throw error;
     }
   }
+
+  @MessagePattern('get-reactive-results')
+  daily(@Payload() data: ExportRange) {
+    return this.reports.exportRows(data, 'daily');
+  }
+
+  @MessagePattern('get-limit-exceedances')
+  exceedances(@Payload() data: ExportRange) {
+    return this.reports.exportRows(data, 'exceedances');
+  }
 }
+
+type ExportRange = Parameters<ReactiveReportService['exportRows']>[0];

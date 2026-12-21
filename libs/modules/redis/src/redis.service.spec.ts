@@ -8,6 +8,7 @@ import { RedisService } from './redis.service.js';
  */
 type MockRedisClient = {
   status: string;
+  disconnect: jest.Mock;
   ping: jest.MockedFunction<() => Promise<string>>;
   get: jest.MockedFunction<(key: string) => Promise<string | null>>;
   set: jest.MockedFunction<(...args: unknown[]) => Promise<'OK'>>;
@@ -27,6 +28,7 @@ describe('RedisService', () => {
      */
     client = {
       status: 'ready',
+      disconnect: jest.fn(),
       ping: jest.fn().mockResolvedValue('PONG'),
       get: jest.fn().mockResolvedValue(null),
       set: jest.fn().mockResolvedValue('OK'),
@@ -81,6 +83,19 @@ describe('RedisService', () => {
     await expect(service.delete()).resolves.toBe(0);
 
     expect(client.del).not.toHaveBeenCalled();
+  });
+
+  it('yeniden bağlantı sırasında QUIT göndermeden kapanır', async () => {
+    client.status = 'reconnecting';
+    await service.onApplicationShutdown();
+    expect(client.quit).not.toHaveBeenCalled();
+    expect(client.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('QUIT başarısız olursa bağlantıyı doğrudan keser', async () => {
+    client.quit.mockRejectedValueOnce(new Error('offline'));
+    await service.onApplicationShutdown();
+    expect(client.disconnect).toHaveBeenCalledTimes(1);
   });
 
   it('uygulama kapanırken açık Redis bağlantısını kapatır', async () => {
