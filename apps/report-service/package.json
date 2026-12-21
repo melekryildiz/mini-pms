@@ -86,6 +86,7 @@
     "@nestjs/typeorm": "12.0.3",
     "amqp-connection-manager": "5.0.1",
     "amqplib": "2.4.1",
+    "cron": "4.4.2",
     "ioredis": "^6.2.0",
     "kafkajs": "2.2.4",
     "pg": "8.23.1",
