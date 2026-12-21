@@ -22,6 +22,18 @@ type SupportedMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
  * duyduğu mevcut backend yolları ve metotları buradan geçirilebilir.
  */
 function isAllowedRoute(path: string, method: SupportedMethod): boolean {
+  if (
+    method === 'GET' &&
+    (/^\/alarms(?:\/overview)?$/.test(path) ||
+      /^\/report-requests\/\d+(?:\/file)?$/.test(path))
+  )
+    return true;
+  if (
+    method === 'POST' &&
+    (/^\/alarms\/\d+\/(ack|close)$/.test(path) ||
+      /^\/report-requests(?:\/list)?$/.test(path))
+  )
+    return true;
   // Topoloji ağacının köklerini ve kodla arama sonuçlarını getirir.
   if (/^\/units\/navigation\/(?:roots|search)$/.test(path)) {
     return method === 'GET';
@@ -105,6 +117,9 @@ const proxyHandler: ProxyRouteHandler = gatewayAuth(
       const contentType = request.headers.get('content-type');
       const upstream = await gatewayFetch(path, {
         accessToken: request.auth.accessToken,
+        ...(path.endsWith('/file')
+          ? { signal: AbortSignal.timeout(30000) }
+          : {}),
         method,
         query: Object.fromEntries(request.nextUrl.searchParams),
         headers: contentType ? { 'Content-Type': contentType } : undefined,
@@ -113,9 +128,12 @@ const proxyHandler: ProxyRouteHandler = gatewayAuth(
 
       // Backend'in durum kodunu ve gövdesini değiştirmeden tarayıcıya taşıyoruz.
       // Böylece örneğin 201, 400 ve 403 anlamlarını korur.
+      const disposition = upstream.headers.get('content-disposition');
       return new NextResponse(upstream.body, {
         status: upstream.status,
         headers: {
+          'Cache-Control': 'private, no-store',
+          ...(disposition ? { 'Content-Disposition': disposition } : {}),
           'Content-Type':
             upstream.headers.get('content-type') ?? 'application/json',
         },

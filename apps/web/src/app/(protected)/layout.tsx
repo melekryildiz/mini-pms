@@ -1,3 +1,4 @@
+import { RealtimeProvider } from '@/components/live/realtime';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
 import { requireUser } from '@/lib/auth/require-user';
@@ -11,11 +12,11 @@ export default async function ProtectedLayout({
   // `(protected)` klasör adı URL'ye eklenmez; yalnızca dosya organizasyonudur.
   const user = await requireUser();
 
- return (
-  <QueryProvider>
-    <AppShell user={user}>
-      {children}
-    </AppShell>
-  </QueryProvider>
-);
+  return (
+    <QueryProvider>
+      <RealtimeProvider>
+        <AppShell user={user}>{children}</AppShell>
+      </RealtimeProvider>
+    </QueryProvider>
+  );
 }
