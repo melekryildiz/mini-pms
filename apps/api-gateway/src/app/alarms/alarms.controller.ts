@@ -2,6 +2,8 @@ import {
   BadGatewayException,
   BadRequestException,
   Controller,
+  Get,
+  Query,
   GatewayTimeoutException,
   HttpCode,
   HttpStatus,
@@ -17,7 +19,13 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 import { Roles } from '../../auth/decorators/roles.decorator';
 
-type AuthRequest = { user?: { preferred_username?: string } };
+type AuthRequest = {
+  user?: {
+    preferred_username?: string;
+    realm_access?: { roles?: string[] };
+    unit_ids?: string[];
+  };
+};
 
 type AlarmReply =
   | { kind: 'SUCCESS'; alarm: object }
@@ -28,6 +36,58 @@ type AlarmReply =
 @Roles('operator')
 export class AlarmsController {
   constructor(@Inject('ALARM_SERVICE') private readonly client: ClientProxy) {}
+
+  private async read(
+    pattern: string,
+    request: AuthRequest,
+    filter: object = {},
+  ) {
+    const user = request.user;
+    const ids = user?.unit_ids;
+    const unitIds = user?.realm_access?.roles?.includes('admin')
+      ? null
+      : Array.isArray(ids)
+        ? ids.filter(
+            (id) =>
+              typeof id === 'string' &&
+              /^[1-9]\d{0,18}$/.test(id) &&
+              BigInt(id) <= 9223372036854775807n,
+          )
+        : [];
+    try {
+      return await firstValueFrom(
+        this.client.send(pattern, { unitIds, ...filter }).pipe(timeout(5000)),
+      );
+    } catch (error) {
+      if (error instanceof TimeoutError) throw new GatewayTimeoutException();
+      throw new BadGatewayException();
+    }
+  }
+
+  @Get()
+  @Roles('viewer', 'operator', 'admin')
+  list(
+    @Req() request: AuthRequest,
+    @Query('status') status?: string,
+    @Query('page') raw = '1',
+  ) {
+    if (
+      (status !== undefined &&
+        !['OPEN', 'ACKNOWLEDGED', 'CLOSED'].includes(status)) ||
+      !/^[1-9]\d{0,6}$/.test(raw)
+    )
+      throw new BadRequestException();
+    return this.read('alarm.list', request, {
+      status: status ?? null,
+      page: Number(raw),
+    });
+  }
+
+  @Get('overview')
+  @Roles('viewer', 'operator', 'admin')
+  overview(@Req() request: AuthRequest) {
+    return this.read('alarm.overview', request);
+  }
 
   @Post(':id/ack')
   @HttpCode(HttpStatus.OK)

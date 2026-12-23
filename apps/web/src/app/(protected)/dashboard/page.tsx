@@ -1,6 +1,26 @@
+import { LiveStatus } from '@/components/live/realtime';
+import { Overview } from '@/components/live/operations';
 import Link from 'next/link';
 
 const resourceCards = [
+  {
+    href: '/reports',
+    title: 'Raporlar',
+    description: 'PDF ve Excel raporu talep edin veya indirin.',
+    icon: 'R',
+  },
+  {
+    href: '/alarms',
+    title: 'Alarmlar',
+    description: 'Limit aşımlarını ve alarm durumunu izleyin.',
+    icon: '!',
+  },
+  {
+    href: '/instant-values',
+    title: 'Anlık izleme',
+    description: 'Canlı sayaç ölçümlerini görüntüleyin.',
+    icon: 'A',
+  },
   {
     href: '/units',
     title: 'Birimler',
@@ -34,15 +54,9 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="hero-status">
-          <span className="hero-status-icon">✓</span>
-          <div>
-            <strong>Ortak altyapı hazır</strong>
-            <small>Kimlik ve rol kontrolleri etkin</small>
-          </div>
-        </div>
+        <LiveStatus />
       </section>
-
+      <Overview />
       <section aria-labelledby="quick-access-title" className="content-section">
         <div className="section-heading">
           <div>

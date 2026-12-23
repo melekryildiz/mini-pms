@@ -67,4 +67,21 @@ export class AlarmRpcController {
       });
     }
   }
+
+  @MessagePattern('alarm.list')
+  list(
+    @Payload()
+    input: {
+      unitIds: string[] | null;
+      status: string | null;
+      page: number;
+    },
+  ) {
+    return this.alarmsService.list(input.unitIds, input.status, input.page);
+  }
+
+  @MessagePattern('alarm.overview')
+  overview(@Payload() input: { unitIds: string[] | null }) {
+    return this.alarmsService.overview(input.unitIds);
+  }
 }

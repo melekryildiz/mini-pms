@@ -121,4 +121,53 @@ export class ReactiveReportService {
       })),
     };
   }
+
+  // Raporun tarihleri yerel takvim günleri. Bitiş günü dahil edilmez.
+  async exportRows(
+    input: { unitId: string; from: string; to: string },
+    kind: 'daily' | 'exceedances',
+  ) {
+    const { unitId, from, to } = input;
+    if (
+      typeof unitId !== 'string' ||
+      !/^[1-9]\d{0,18}$/.test(unitId) ||
+      BigInt(unitId) > MAX_BIGINT ||
+      parseUtcDate(from) >= parseUtcDate(to)
+    )
+      throw new BadRequestException('Geçersiz rapor aralığı');
+    const params = [unitId, from, to];
+    const range = `organization_unit_id=$1 AND period_start >= ($2::date::timestamp AT TIME ZONE 'Europe/Istanbul')
+      AND period_start < ($3::date::timestamp AT TIME ZONE 'Europe/Istanbul')`;
+    if (kind === 'exceedances') {
+      return this.db.query(
+        `SELECT to_char(period_start AT TIME ZONE 'Europe/Istanbul','YYYY-MM-DD') AS "periodStart",
+        limit_type AS "limitType", actual_value::text AS "actualValue",limit_value::text AS "limitValue",
+        CASE WHEN limit_type IN ('IMPORT','EXPORT') THEN 'kW' ELSE '%' END AS "measureUnit"
+        FROM mini_pms.limit_exceedance WHERE ${range} ORDER BY period_start,id`,
+        params,
+      );
+    }
+    // Günlük kayıtlar UTC'ye göre üretiliyor. İstanbul günü için aralık
+    // enerjilerini topla, yüzdelerin ortalamasını alma.
+    return this.db.query(
+      `WITH daily AS (
+      SELECT (period_start AT TIME ZONE 'Europe/Istanbul')::date AS day,
+        sum(active_import_kwh) AS active,sum(inductive_kvarh) AS inductive,sum(capacitive_kvarh) AS capacitive
+      FROM mini_pms.reactive_result WHERE ${range} AND period_type='INTERVAL' GROUP BY 1
+    ), calendar AS (SELECT $2::date+i AS day FROM generate_series(0,$3::date-$2::date-1) i)
+    SELECT to_char(c.day,'YYYY-MM-DD') AS "periodStart",
+      (100*d.inductive/nullif(d.active,0))::text AS "inductiveRatio",
+      (100*d.capacitive/nullif(d.active,0))::text AS "capacitiveRatio",
+      l.inductive AS "inductiveLimit",l.capacitive AS "capacitiveLimit"
+    FROM calendar c LEFT JOIN daily d USING(day)
+    CROSS JOIN LATERAL (
+      SELECT max(limit_value) FILTER (WHERE limit_type='INDUCTIVE')::text AS inductive,
+        max(limit_value) FILTER (WHERE limit_type='CAPACITIVE')::text AS capacitive
+      FROM mini_pms.reactive_limit_config WHERE organization_unit_id=$1
+      AND valid_from <= (c.day::timestamp AT TIME ZONE 'Europe/Istanbul')
+      AND (valid_to IS NULL OR valid_to > (c.day::timestamp AT TIME ZONE 'Europe/Istanbul'))
+    ) l ORDER BY c.day`,
+      params,
+    );
+  }
 }

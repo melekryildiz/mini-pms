@@ -9,6 +9,7 @@
     "emitDecoratorMetadata": true,
     "target": "es2021"
   },
+  "references": [{"path":"../../libs/modules/redis/tsconfig.lib.json"}],
   "include": ["src/**/*.ts"],
   "exclude": [
     "out-tsc",

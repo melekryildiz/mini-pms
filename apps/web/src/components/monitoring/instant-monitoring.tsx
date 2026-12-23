@@ -1,5 +1,6 @@
 'use client';
 
+import { LiveStatus } from '@/components/live/realtime';
 import { useEffect, useState } from 'react';
 import { useUnitInstantValues } from '@/app/hooks/use-unit-instant-values';
 import type { Unit } from '@/types/resources';
@@ -30,8 +31,11 @@ export function InstantMonitoring() {
         <div>
           <p className="eyebrow">İzleme</p>
           <h1 className="page-title">Anlık izleme</h1>
-          <p className="muted">Son ölçümler 30 saniyede bir yenilenir.</p>
+          <p className="muted">
+            Yeni ölçümler bağlantı açıkken anında gösterilir.
+          </p>
         </div>
+        <LiveStatus />
       </div>
 
       <InstantUnitSelector
