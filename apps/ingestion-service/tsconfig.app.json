@@ -22,6 +22,12 @@
     "eslint.config.mjs"
   ],
   "references": [
+    {
+      "path": "../../libs/modules/health/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/modules/observability/tsconfig.lib.json"
+    },
     { "path": "../../libs/contracts" },
     { "path": "../../libs/modules/redis/tsconfig.lib.json" }
   ]

@@ -20,5 +20,11 @@
     "eslint.config.js",
     "eslint.config.cjs",
     "eslint.config.mjs"
+  ],
+  "references": [
+    { "path": "../../libs/modules/observability/tsconfig.lib.json" },
+    {
+      "path": "../../libs/modules/health/tsconfig.lib.json"
+    }
   ]
 }

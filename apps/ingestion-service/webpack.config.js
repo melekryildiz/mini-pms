@@ -3,7 +3,11 @@ const { IgnorePlugin } = require('webpack');
 const { join } = require('path');
 
 module.exports = {
-  externals: [{ '@nestjs/microservices': 'commonjs @nestjs/microservices' }],
+  // Terminus opsiyonel ORM sürücülerini çalışma anında çözer.
+  externals: [
+    { '@nestjs/terminus': 'commonjs @nestjs/terminus' },
+    { '@nestjs/microservices': 'commonjs @nestjs/microservices' },
+  ],
   // Nest core RabbitMQ sunucusunu runtime'da yükler. RpcException da aynı
   // paket kopyasından gelmeli; bundle içine ikinci sınıf kopyası alma.
   output: {

@@ -1,3 +1,4 @@
+import { observe } from '@mini-pms/observability';
 /**
  * This is not a production server yet!
  * This is only a minimal backend to get started.
@@ -10,8 +11,9 @@ import { AppModule } from './app/app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
-    logger: ['log', 'warn', 'error'],
+    bufferLogs: true,
   });
+  observe(app, 'ingestion-service');
   // Ctrl+C ve SIGTERM geldiğinde Kafka, Redis ve DB kapanış hook'ları çalışır.
   app.enableShutdownHooks();
   // Gateway'den gelen anlık değer RPC isteklerini dinler.
@@ -31,7 +33,7 @@ async function bootstrap() {
     { inheritAppConfig: true },
   );
   const globalPrefix = 'api';
-  app.setGlobalPrefix(globalPrefix);
+  app.setGlobalPrefix(globalPrefix, { exclude: ['health', 'health/live'] });
   const port = process.env.INGESTION_SERVICE_PORT || process.env.PORT || 3004;
   await app.startAllMicroservices();
   await app.listen(port);

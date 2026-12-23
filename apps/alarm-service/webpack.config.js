@@ -3,7 +3,9 @@ const { join } = require('path');
 
 module.exports = {
   // Kullanılmayan taşıyıcıları bundle'a katmadan SDK'yı Node üzerinden yükle.
+  // Terminus opsiyonel ORM sürücülerini çalışma anında çözer.
   externals: [
+    { '@nestjs/terminus': 'commonjs @nestjs/terminus' },
     { '@nestjs/microservices': 'commonjs @nestjs/microservices' },
   ],
   output: {

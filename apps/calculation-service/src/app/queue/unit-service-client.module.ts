@@ -1,3 +1,4 @@
+import { CorrelationSerializer } from '@mini-pms/observability';
 import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 
@@ -9,6 +10,7 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
         name: 'UNIT_SERVICE',
         transport: Transport.RMQ,
         options: {
+          serializer: new CorrelationSerializer(),
           urls: [
             process.env.RABBITMQ_URL ??
               'amqp://mpms:mpms_dev_password@localhost:5672',

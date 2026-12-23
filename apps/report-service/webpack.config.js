@@ -3,6 +3,8 @@ const { NxAppWebpackPlugin } = require('@nx/webpack/app-plugin');
 const { join } = require('path');
 
 module.exports = {
+  // Terminus opsiyonel ORM sürücülerini çalışma anında çözer.
+  externals: [{ '@nestjs/terminus': 'commonjs @nestjs/terminus' }],
   output: {
     path: join(__dirname, 'dist'),
     clean: true,
@@ -16,6 +18,7 @@ module.exports = {
         /^(mqtt|nats|@grpc\/grpc-js|@grpc\/proto-loader|@nestjs\/websockets\/socket-module|class-transformer\/storage)$/,
     }),
     new NxAppWebpackPlugin({
+      mergeExternals: true,
       target: 'node',
       compiler: 'tsc',
       main: './src/main.ts',

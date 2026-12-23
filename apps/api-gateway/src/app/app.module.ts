@@ -1,3 +1,6 @@
+import { CorrelationSerializer } from '@mini-pms/observability';
+import { HealthModule } from '@mini-pms/health';
+import { RedisHealthService } from '@mini-pms/redis';
 import { ReportRequestsController } from './reports/report-requests.controller';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -35,6 +38,12 @@ import { gatewayCacheConfig } from './config/cache.config';
 
 @Module({
   imports: [
+    HealthModule.register({
+      rabbitmq: true,
+      kafka: true,
+      keycloak: true,
+      redis: RedisHealthService,
+    }),
     /**
      * Environment değerlerini tipli gatewayCacheConfig nesnesine dönüştürür.
      */
@@ -53,6 +62,7 @@ import { gatewayCacheConfig } from './config/cache.config';
         name: 'REPORT_SERVICE',
         transport: Transport.RMQ,
         options: {
+          serializer: new CorrelationSerializer(),
           urls: [
             process.env.RABBITMQ_URL ??
               'amqp://' +
@@ -70,6 +80,7 @@ import { gatewayCacheConfig } from './config/cache.config';
         name: 'ALARM_SERVICE',
         transport: Transport.RMQ,
         options: {
+          serializer: new CorrelationSerializer(),
           urls: [
             process.env.RABBITMQ_URL ??
               'amqp://mpms:mpms_dev_password@localhost:5672',
@@ -86,6 +97,7 @@ import { gatewayCacheConfig } from './config/cache.config';
         transport: Transport.RMQ,
 
         options: {
+          serializer: new CorrelationSerializer(),
           // RabbitMQ bağlantı adresi.
           urls: [
             process.env.RABBITMQ_URL ??
@@ -106,6 +118,7 @@ import { gatewayCacheConfig } from './config/cache.config';
         name: 'INGESTION_SERVICE',
         transport: Transport.RMQ,
         options: {
+          serializer: new CorrelationSerializer(),
           urls: [
             process.env.RABBITMQ_URL ??
               'amqp://mpms:mpms_dev_password@localhost:5672',
@@ -119,6 +132,7 @@ import { gatewayCacheConfig } from './config/cache.config';
         name: 'CALCULATION_SERVICE',
         transport: Transport.RMQ,
         options: {
+          serializer: new CorrelationSerializer(),
           urls: [
             process.env.RABBITMQ_URL ??
               'amqp://mpms:mpms_dev_password@localhost:5672',

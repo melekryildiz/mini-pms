@@ -1,3 +1,5 @@
+import { HealthModule } from '@mini-pms/health';
+import { DataSource } from 'typeorm';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import {
@@ -27,11 +29,13 @@ import {
 
 import {
   RedisModule,
+  RedisHealthService,
   type RedisModuleOptions,
 } from '@mini-pms/redis';
 
 import {
   Neo4jModule,
+  Neo4jHealthService,
   type Neo4jModuleOptions,
 } from '@mini-pms/neo4j';
 
@@ -43,14 +47,6 @@ import {
 import {
   UNIT_NEO4J_CONSTRAINTS,
 } from './units/graph/unit-graph.constraints.js';
-
-import {
-  HealthController,
-} from './health/health.controller.js';
-
-import {
-  HealthService,
-} from './health/health.service.js';
 
 function readInfrastructureConfig(
   dependency: unknown,
@@ -127,6 +123,12 @@ function createNeo4jModuleOptions(
 }
 @Module({
   imports: [
+    HealthModule.register({
+      rabbitmq: true,
+      neo4j: Neo4jHealthService,
+      postgres: DataSource,
+      redis: RedisHealthService,
+    }),
     /**
      * Environment değerlerini tek noktadan yükler ve ConfigService'i bütün
      * Unit Service modüllerinde kullanılabilir hale getirir.
@@ -189,17 +191,5 @@ function createNeo4jModuleOptions(
     ReactiveLimitModule,
   ],
 
-  /**
-   * HealthController'ı doğrudan AppModule'a kaydediyoruz.
-   * Böylece aynı AppModule tarafından import edilen singleton Redis ve
-   * Neo4j health provider'larını kullanır; ikinci client/driver oluşturmaz.
-   */
-  controllers: [
-    HealthController,
-  ],
-
-  providers: [
-    HealthService,
-  ],
 })
 export class AppModule {}
