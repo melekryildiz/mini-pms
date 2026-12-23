@@ -1,3 +1,6 @@
+import { HealthModule } from '@mini-pms/health';
+import { DataSource } from 'typeorm';
+import { RedisHealthService } from '@mini-pms/redis';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
@@ -6,6 +9,12 @@ import { MeasurementsModule } from './measurements/measurements.module.js';
 
 @Module({
   imports: [
+    HealthModule.register({
+      rabbitmq: true,
+      kafka: true,
+      postgres: DataSource,
+      redis: RedisHealthService,
+    }),
     // Ortam değişkenleri Nx veya node --env-file=.env ile yüklenir.
     TypeOrmModule.forRoot({
       type: 'postgres',

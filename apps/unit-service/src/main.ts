@@ -1,15 +1,14 @@
-import {
-  Logger,
-  RequestMethod,
-  ValidationPipe,
-} from '@nestjs/common';
+import { observe } from '@mini-pms/observability';
+import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { AppModule } from './app/app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  observe(app, 'unit-service');
 
+  app.enableShutdownHooks();
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -22,10 +21,11 @@ async function bootstrap() {
    * Business endpoint'leri /api altında kalır.
    *
    * Monitoring ve container healthcheck araçlarının standart /health
-   * adresini kullanabilmesi için yalnızca GET /health prefix dışında kalır.
+   * adresini kullanabilmesi için GET /health ve GET /health/live prefix dışında kalır.
    */
   app.setGlobalPrefix('api', {
     exclude: [
+      { path: 'health/live', method: RequestMethod.GET },
       {
         path: 'health',
         method: RequestMethod.GET,

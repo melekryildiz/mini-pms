@@ -1,13 +1,15 @@
+import { observe } from '@mini-pms/observability';
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app/app.module';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
 async function bootstrap() {
   // NestJS API Gateway uygulamasını oluştur.
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  observe(app, 'api-gateway');
   // SIGTERM sırasında Kafka ve Redis bağlantılarını kapat.
   app.enableShutdownHooks();
 
@@ -21,7 +23,7 @@ async function bootstrap() {
   );
 
   // Bütün endpoint'lerin başına /api ekle.
-  app.setGlobalPrefix('api');
+  app.setGlobalPrefix('api', { exclude: ['health', 'health/live'] });
 
   // Keycloak realm adresi.
   const issuer = process.env.KEYCLOAK_ISSUER;
@@ -107,8 +109,8 @@ async function bootstrap() {
 
   await app.listen(port);
 
-  console.log(`API Gateway: http://localhost:${port}/api`);
-  console.log(`Swagger: http://localhost:${port}/api/docs`);
+  Logger.log(`API Gateway: http://localhost:${port}/api`);
+  Logger.log(`Swagger: http://localhost:${port}/api/docs`);
 }
 
 bootstrap();

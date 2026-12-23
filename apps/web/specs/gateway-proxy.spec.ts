@@ -140,7 +140,10 @@ describe('authenticated API proxy', () => {
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify(body),
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-correlation-id': response?.headers.get('x-correlation-id'),
+        },
       }),
     );
     expect(response?.status).toBe(201);

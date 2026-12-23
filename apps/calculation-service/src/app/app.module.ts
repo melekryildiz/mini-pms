@@ -1,3 +1,6 @@
+import { HealthModule } from '@mini-pms/health';
+import { DataSource } from 'typeorm';
+import { RedisHealthService } from '@mini-pms/redis';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -9,6 +12,12 @@ import { WorkerModule } from './worker/worker.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 @Module({
   imports: [
+    HealthModule.register({
+      rabbitmq: true,
+      kafka: true,
+      postgres: DataSource,
+      redis: RedisHealthService,
+    }),
     // Uygulamanın PostgreSQL bağlantısını oluşturur.
     // Ortam değişkenlerini başlatma komutu yükleyecek.
     TypeOrmModule.forRoot({

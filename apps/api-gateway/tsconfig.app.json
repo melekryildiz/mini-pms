@@ -23,6 +23,12 @@
   ],
   "references": [
     {
+      "path": "../../libs/modules/health/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/modules/observability/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/modules/redis/tsconfig.lib.json"
     },
     {

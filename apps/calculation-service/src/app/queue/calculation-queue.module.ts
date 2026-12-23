@@ -1,3 +1,4 @@
+import { CorrelationSerializer } from '@mini-pms/observability';
 import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import type { RmqOptions } from '@nestjs/microservices';
@@ -65,12 +66,17 @@ export function calculationRpcTransport(): RmqOptions {
       {
         name: CALCULATION_JOBS_CLIENT,
         transport: Transport.RMQ,
-        options: { ...jobQueueOptions(), persistent: true },
+        options: {
+          serializer: new CorrelationSerializer(),
+          ...jobQueueOptions(),
+          persistent: true,
+        },
       },
       {
         name: CALCULATION_DEAD_LETTER_CLIENT,
         transport: Transport.RMQ,
         options: {
+          serializer: new CorrelationSerializer(),
           urls: jobQueueOptions().urls,
           queue: CALCULATION_JOBS_DLQ,
           persistent: true,

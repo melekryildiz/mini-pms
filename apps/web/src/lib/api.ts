@@ -54,13 +54,25 @@ export async function gatewayFetch(
   options: GatewayRequestOptions,
 ): Promise<Response> {
   const { accessToken, query, headers, ...requestInit } = options;
+  const outgoing = new Headers(headers);
+  const id = outgoing.get('x-correlation-id') ?? crypto.randomUUID();
+  outgoing.set('x-correlation-id', id);
+  outgoing.set('Accept', 'application/json');
+  outgoing.set('Authorization', 'Bearer ' + accessToken);
+  console.info(
+    JSON.stringify({
+      timestamp: new Date().toISOString(),
+      service: 'web',
+      level: 'info',
+      message: 'gateway.request',
+      correlationId: id,
+      method: options.method ?? 'GET',
+      path: path.split('?')[0],
+    }),
+  );
   return fetch(buildUrl(path, query), {
     ...requestInit,
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-      ...headers,
-    },
+    headers: outgoing,
     // Kullanıcıya özel yanıtların Next.js cache'inde paylaşılmasını istemeyiz.
     cache: 'no-store',
     signal: requestInit.signal ?? AbortSignal.timeout(8_000),

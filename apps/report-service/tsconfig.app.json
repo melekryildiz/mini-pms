@@ -9,7 +9,13 @@
     "emitDecoratorMetadata": true,
     "target": "es2021"
   },
-  "references": [{"path":"../../libs/modules/redis/tsconfig.lib.json"}],
+  "references": [
+    {
+      "path": "../../libs/modules/health/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/modules/observability/tsconfig.lib.json"
+    },{"path":"../../libs/modules/redis/tsconfig.lib.json"}],
   "include": ["src/**/*.ts"],
   "exclude": [
     "out-tsc",

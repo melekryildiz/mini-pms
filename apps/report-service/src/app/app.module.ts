@@ -1,3 +1,6 @@
+import { HealthModule } from '@mini-pms/health';
+import { DataSource } from 'typeorm';
+import { RedisHealthService } from '@mini-pms/redis';
 import { ReportsModule } from './reports/reports.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -7,6 +10,13 @@ import { AppService } from './app.service';
 
 @Module({
   imports: [
+    HealthModule.register({
+      rabbitmq: true,
+      kafka: true,
+      postgres: DataSource,
+      redis: RedisHealthService,
+      jsreport: true,
+    }),
     ReportsModule,
     // Report Service'in PostgreSQL bağlantısını oluşturuyoruz.
     TypeOrmModule.forRoot({

@@ -80,15 +80,30 @@ function hasValidOrigin(request: NextRequest): boolean {
 
 const proxyHandler: ProxyRouteHandler = gatewayAuth(
   async (request, context) => {
+    const incoming = request.headers.get('x-correlation-id');
+    const id =
+      incoming &&
+      /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(
+        incoming,
+      )
+        ? incoming
+        : crypto.randomUUID();
+    const trace = { 'x-correlation-id': id };
     if (!request.auth) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: trace },
+      );
     }
 
     if (
       request.auth.error === 'RefreshTokenError' ||
       !request.auth.accessToken
     ) {
-      return NextResponse.json({ error: 'Session expired' }, { status: 401 });
+      return NextResponse.json(
+        { error: 'Session expired' },
+        { status: 401, headers: trace },
+      );
     }
 
     const { path: rawPath } = await context.params;
@@ -101,7 +116,10 @@ const proxyHandler: ProxyRouteHandler = gatewayAuth(
     const method = request.method as SupportedMethod;
 
     if (!isAllowedRoute(path, method)) {
-      return NextResponse.json({ error: 'Route not allowed' }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Route not allowed' },
+        { status: 404, headers: trace },
+      );
     }
 
     // Cookie tabanlı oturum kullanılan yazma isteklerinde farklı origin'den gelen
@@ -109,7 +127,7 @@ const proxyHandler: ProxyRouteHandler = gatewayAuth(
     if (method !== 'GET' && !hasValidOrigin(request)) {
       return NextResponse.json(
         { error: 'Invalid request origin' },
-        { status: 403 },
+        { status: 403, headers: trace },
       );
     }
 
@@ -122,7 +140,10 @@ const proxyHandler: ProxyRouteHandler = gatewayAuth(
           : {}),
         method,
         query: Object.fromEntries(request.nextUrl.searchParams),
-        headers: contentType ? { 'Content-Type': contentType } : undefined,
+        headers: {
+          ...trace,
+          ...(contentType ? { 'Content-Type': contentType } : {}),
+        },
         body: method === 'GET' ? undefined : await request.text(),
       });
 
@@ -132,17 +153,26 @@ const proxyHandler: ProxyRouteHandler = gatewayAuth(
       return new NextResponse(upstream.body, {
         status: upstream.status,
         headers: {
+          ...trace,
           'Cache-Control': 'private, no-store',
           ...(disposition ? { 'Content-Disposition': disposition } : {}),
           'Content-Type':
             upstream.headers.get('content-type') ?? 'application/json',
         },
       });
-    } catch (error) {
-      console.error('[Gateway proxy] Request failed', error);
+    } catch {
+      console.error(
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          service: 'web',
+          level: 'error',
+          message: 'gateway.failed',
+          correlationId: id,
+        }),
+      );
       return NextResponse.json(
         { error: 'API Gateway unavailable' },
-        { status: 502 },
+        { status: 502, headers: trace },
       );
     }
   },

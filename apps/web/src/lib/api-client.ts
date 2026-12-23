@@ -17,6 +17,7 @@ export async function apiClient<T>(
     ...init,
     headers: {
       Accept: 'application/json',
+      'x-correlation-id': crypto.randomUUID(),
       ...init?.headers,
     },
   });

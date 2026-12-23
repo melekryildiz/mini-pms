@@ -1,3 +1,5 @@
+import { HealthModule } from '@mini-pms/health';
+import { DataSource } from 'typeorm';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AlarmsModule } from './alarms/alarms.module';
@@ -7,6 +9,11 @@ import { AppService } from './app.service';
 
 @Module({
   imports: [
+    HealthModule.register({
+      rabbitmq: true,
+      kafka: true,
+      postgres: DataSource,
+    }),
     // forRoot() uygulamanın kullanacağı
     // temel bağlantı ayarlarını tanımlar.
 
