@@ -6,7 +6,12 @@ module.exports = {
   // Terminus opsiyonel ORM sürücülerini çalışma anında çözer.
   externals: [
     { '@nestjs/terminus': 'commonjs @nestjs/terminus' },
+    // RmqRecordBuilder ve serializer aynı RmqRecord sınıfını kullanmalı.
     { '@nestjs/microservices': 'commonjs @nestjs/microservices' },
+    {
+      '@nestjs/microservices/serializers/rmq-record.serializer.js':
+        'commonjs @nestjs/microservices/serializers/rmq-record.serializer.js',
+    },
   ],
   output: {
     path: join(__dirname, 'dist'),
