@@ -24,5 +24,8 @@ module.exports = {
     'node_modules/.pnpm/(?!(?:@nestjs\\+typeorm|typeorm)@)',
     'node_modules/(?!\\.pnpm/|@nestjs/typeorm/|typeorm/)',
   ],
+  collectCoverageFrom: ['src/app/**/*.service.ts'],
+  coverageThreshold: { global: { lines: 80 } },
+  coverageReporters: ['text', 'html', 'json-summary', 'lcovonly'],
   coverageDirectory: 'test-output/jest/coverage',
 };

@@ -4,6 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "e2e": "node tools/e2e/run.mjs",
+    "audit:a11y": "node tools/e2e/run.mjs --accessibility",
+    "test:coverage": "jest --config apps/unit-service/jest.config.cts --coverage --runInBand && jest --config apps/ingestion-service/jest.config.cts --coverage --runInBand && jest --config apps/calculation-service/jest.config.cts --coverage --runInBand",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -62,7 +65,9 @@
     "jest-environment-node": "~30.3.0",
     "jest-util": "~30.3.0",
     "jsdom": "^27.1.0",
+    "lighthouse": "^13.9.1",
     "nx": "23.3.0",
+    "pdfjs-dist": "^5.7.284",
     "prettier": "~3.6.2",
     "ts-jest": "^29.4.7",
     "ts-node": "^10.9.2",

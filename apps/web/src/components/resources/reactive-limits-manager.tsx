@@ -6,6 +6,7 @@ import { mapFieldErrors } from '@/lib/form-errors';
 import { can } from '@/lib/permissions';
 import type { AppRole } from '@/types/auth';
 import type { PaginatedResult, ReactiveLimit, Unit } from '@/types/resources';
+import { ListLoadError } from './list-load-error';
 import { Pagination } from './pagination';
 
 const PAGE_SIZE = 10;
@@ -33,6 +34,7 @@ export function ReactiveLimitsManager({ roles }: { roles: AppRole[] }) {
   });
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [message, setMessage] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ReactiveLimit | null>(null);
@@ -45,6 +47,7 @@ export function ReactiveLimitsManager({ roles }: { roles: AppRole[] }) {
   // sonraki çağrılarda kullanıcının seçimini ve sayfa numarasını koruruz.
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     setMessage('');
     try {
       const unitResult = await apiClient<PaginatedResult<Unit>>(
@@ -61,7 +64,7 @@ export function ReactiveLimitsManager({ roles }: { roles: AppRole[] }) {
         );
       else setResult({ data: [], total: 0 });
     } catch (error) {
-      setMessage(
+      setLoadError(
         error instanceof Error ? error.message : 'Limitler yüklenemedi.',
       );
     } finally {
@@ -184,6 +187,10 @@ export function ReactiveLimitsManager({ roles }: { roles: AppRole[] }) {
       <div className="table-card">
         {loading ? (
           <p className="empty-state">Limitler yükleniyor…</p>
+        ) : loadError ? (
+          <ListLoadError message={loadError} retry={load} />
+        ) : !unitId ? (
+          <p className="empty-state">Seçilebilecek aktif birim yok.</p>
         ) : result.data.length === 0 ? (
           <p className="empty-state">Bu birim için limit bulunamadı.</p>
         ) : (
@@ -228,12 +235,14 @@ export function ReactiveLimitsManager({ roles }: { roles: AppRole[] }) {
             </table>
           </div>
         )}
-        <Pagination
-          page={page}
-          pageSize={PAGE_SIZE}
-          total={result.total}
-          onPageChange={setPage}
-        />
+        {!loading && !loadError && (
+          <Pagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={result.total}
+            onPageChange={setPage}
+          />
+        )}
       </div>
       {formOpen && (
         <div className="form-panel">

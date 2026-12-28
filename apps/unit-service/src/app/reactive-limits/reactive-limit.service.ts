@@ -215,7 +215,7 @@ export class ReactiveLimitService {
   async getListByUnitId(unitId: string, page = 1, limit = 10) {
     const [data, total] = await this.repository.findAndCount({
       where: { organization_unit_id: unitId },
-      order: { valid_from: 'DESC' },
+      order: { valid_from: 'DESC', id: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });

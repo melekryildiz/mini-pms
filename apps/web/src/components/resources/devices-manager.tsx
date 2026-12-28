@@ -6,6 +6,7 @@ import { mapFieldErrors } from '@/lib/form-errors';
 import { can } from '@/lib/permissions';
 import type { AppRole } from '@/types/auth';
 import type { Device, PaginatedResult, Unit } from '@/types/resources';
+import { ListLoadError } from './list-load-error';
 import { Pagination } from './pagination';
 
 const PAGE_SIZE = 10;
@@ -36,6 +37,7 @@ export function DevicesManager({ roles }: { roles: AppRole[] }) {
   const [unitFilter, setUnitFilter] = useState('');
   const [activeFilter, setActiveFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [message, setMessage] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Device | null>(null);
@@ -49,6 +51,7 @@ export function DevicesManager({ roles }: { roles: AppRole[] }) {
   // Cihaz filtreleri API'ye gider; frontend yalnızca dönen sayfayı gösterir.
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     setMessage('');
     const query = new URLSearchParams({
       page: String(page),
@@ -66,7 +69,7 @@ export function DevicesManager({ roles }: { roles: AppRole[] }) {
       setResult(devices);
       setUnits(unitResult.data);
     } catch (error) {
-      setMessage(
+      setLoadError(
         error instanceof Error ? error.message : 'Cihazlar yüklenemedi.',
       );
     } finally {
@@ -223,6 +226,8 @@ export function DevicesManager({ roles }: { roles: AppRole[] }) {
       <div className="table-card">
         {loading ? (
           <p className="empty-state">Cihazlar yükleniyor…</p>
+        ) : loadError ? (
+          <ListLoadError message={loadError} retry={load} />
         ) : result.data.length === 0 ? (
           <p className="empty-state">Cihaz bulunamadı.</p>
         ) : (
@@ -282,12 +287,14 @@ export function DevicesManager({ roles }: { roles: AppRole[] }) {
             </table>
           </div>
         )}
-        <Pagination
-          page={page}
-          pageSize={PAGE_SIZE}
-          total={result.total}
-          onPageChange={setPage}
-        />
+        {!loading && !loadError && (
+          <Pagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={result.total}
+            onPageChange={setPage}
+          />
+        )}
       </div>
       {formOpen && (
         <div className="form-panel">
