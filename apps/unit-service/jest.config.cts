@@ -22,5 +22,8 @@ module.exports = {
     '^(\\.{1,2}/.*)\\.js$': '$1'
   },
   moduleFileExtensions: ['ts', 'js', 'html'],
+  collectCoverageFrom: ['src/app/**/*.orchestrator.ts'],
+  coverageThreshold: { global: { lines: 80 } },
+  coverageReporters: ['text', 'html', 'json-summary', 'lcovonly'],
   coverageDirectory: 'test-output/jest/coverage'
 };

@@ -46,8 +46,8 @@ export abstract class BaseService <T extends IBaseEntity> {
     }
 
     async getList(
-        page: number = 1,
-        limit: number = 10,
+        page = 1,
+        limit = 10,
         sortBy: keyof T = 'id' as keyof T,
         sortOrder: 'ASC' | 'DESC' = 'ASC',
         filters?: FindOptionsWhere<T>,
@@ -67,6 +67,8 @@ export abstract class BaseService <T extends IBaseEntity> {
             take: limit,
             order: {
                 [sortBy]: sortOrder,
+                // Aynı değerdeki kayıtların sayfa sırasını benzersiz kimlik belirler.
+                id: sortOrder,
             } as FindOptionsOrder<T>,
         });
 

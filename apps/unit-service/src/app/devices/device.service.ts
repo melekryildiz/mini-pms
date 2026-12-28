@@ -9,7 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { Repository, DeepPartial, EntityManager, Not } from 'typeorm';
 
-import type { FindOptionsWhere, FindOptionsOrder } from 'typeorm';
+import type { FindOptionsWhere } from 'typeorm';
 
 import { BaseService } from '@mini-pms/common';
 
@@ -383,29 +383,10 @@ export class DeviceService extends BaseService<DeviceEntity> {
       throw new BadRequestException('Limit must be between 1 and 100');
     }
 
-    // findAndCount hem cihazları hem toplam kayıt sayısını döndürür.
-    const [data, total] = await this.repository.findAndCount({
-      where: {
-        ...filters,
-        is_deleted: false,
-      },
-
-      // Önceki sayfalardaki kayıtları atlıyoruz.
-      skip: (page - 1) * limit,
-
-      // Bu sayfada kaç kayıt getirileceğini belirliyoruz.
-      take: limit,
-
-      // Belirtilen alana göre ASC veya DESC sıralıyoruz.
-      order: {
-        [sortBy]: sortOrder,
-      } as FindOptionsOrder<DeviceEntity>,
+    return super.getList(page, limit, sortBy, sortOrder, {
+      ...filters,
+      is_deleted: false,
     });
-
-    return {
-      data,
-      total,
-    };
   }
   private validateMeterFields(role: unknown, multiplier: unknown): void {
     if (role !== 'MAIN' && role !== 'FEEDER') {
