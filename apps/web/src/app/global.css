@@ -4,7 +4,7 @@
   --surface-subtle: #f8fafc;
   --border: #e2e8f0;
   --text: #172033;
-  --muted: #64748b;
+  --muted: #586980;
   --primary: #2563eb;
   --primary-dark: #1d4ed8;
   --sidebar: #0d1b33;
@@ -692,7 +692,7 @@ td {
 }
 
 th {
-  color: #64748b;
+  color: var(--muted);
   background: #f8fafc;
   font-size: 10px;
   letter-spacing: 0.08em;
@@ -752,13 +752,13 @@ th {
   justify-content: space-between;
   gap: 16px;
   padding: 14px 16px;
-  color: #64748b;
+  color: var(--muted);
   font-size: 11px;
 }
 
 .empty-state {
   padding: 36px 20px;
-  color: #64748b;
+  color: var(--muted);
   text-align: center;
 }
 
@@ -851,7 +851,7 @@ th {
 }
 
 .detail-grid span {
-  color: #64748b;
+  color: var(--muted);
   font-size: 10px;
 }
 
@@ -898,7 +898,7 @@ th {
 .timeline time,
 .timeline p,
 .timeline summary {
-  color: #64748b;
+  color: var(--muted);
   font-size: 11px;
 }
 

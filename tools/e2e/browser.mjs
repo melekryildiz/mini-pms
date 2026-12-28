@@ -88,6 +88,14 @@ export async function browserFlow(
       measurement,
     );
     console.log('Operatörün raporu indirildi', id);
+    if (process.argv.includes('--accessibility')) {
+      const { auditScreens } = await import('./accessibility.mjs');
+      await auditScreens(
+        origin,
+        await page.context().cookies(origin),
+        fixture.tr.id,
+      );
+    }
   } finally {
     await browser.close();
   }

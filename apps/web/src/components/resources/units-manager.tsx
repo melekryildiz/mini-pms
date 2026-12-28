@@ -7,6 +7,7 @@ import { mapFieldErrors } from '@/lib/form-errors';
 import { can } from '@/lib/permissions';
 import type { AppRole } from '@/types/auth';
 import type { PaginatedResult, Unit } from '@/types/resources';
+import { ListLoadError } from './list-load-error';
 import { Pagination } from './pagination';
 
 const PAGE_SIZE = 10;
@@ -33,6 +34,7 @@ export function UnitsManager({ roles }: { roles: AppRole[] }) {
   const [page, setPage] = useState(1);
   const [activeFilter, setActiveFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [deleteError, setDeleteError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState<Unit | null>(null);
   const [form, setForm] = useState<UnitForm>(emptyForm);
@@ -48,6 +50,7 @@ export function UnitsManager({ roles }: { roles: AppRole[] }) {
   const loadUnits = useCallback(async () => {
     setLoading(true);
     setLoadError('');
+    setDeleteError('');
     const query = new URLSearchParams({
       page: String(page),
       limit: String(PAGE_SIZE),
@@ -139,7 +142,7 @@ export function UnitsManager({ roles }: { roles: AppRole[] }) {
       await apiClient(`/units/${unit.id}`, { method: 'DELETE' });
       await loadUnits();
     } catch (error) {
-      setLoadError(
+      setDeleteError(
         error instanceof Error ? error.message : 'Birim silinemedi.',
       );
     }
@@ -181,11 +184,17 @@ export function UnitsManager({ roles }: { roles: AppRole[] }) {
           </select>
         </label>
       </div>
-      {loadError && <p className="form-alert">{loadError}</p>}
+      {deleteError && (
+        <p role="alert" className="form-alert">
+          {deleteError}
+        </p>
+      )}
 
       <div className="table-card">
         {loading ? (
           <p className="empty-state">Birimler yükleniyor…</p>
+        ) : loadError ? (
+          <ListLoadError message={loadError} retry={loadUnits} />
         ) : result.data.length === 0 ? (
           <p className="empty-state">Birim bulunamadı.</p>
         ) : (
@@ -251,12 +260,14 @@ export function UnitsManager({ roles }: { roles: AppRole[] }) {
             </table>
           </div>
         )}
-        <Pagination
-          page={page}
-          pageSize={PAGE_SIZE}
-          total={result.total}
-          onPageChange={setPage}
-        />
+        {!loading && !loadError && (
+          <Pagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={result.total}
+            onPageChange={setPage}
+          />
+        )}
       </div>
 
       {formOpen && (

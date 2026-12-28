@@ -23,3 +23,15 @@ Başarıda ve yakalanan hatalarda geçici servisler durdurulur ve test projesini
 volume'ları silinir. Süreç zorla kapatılırsa kaynaklar kalabilir.
 Servis logları için `E2E_DEBUG=1 pnpm e2e` kullanın.
 Bekleme mantığını ayrıca `node --test tools/e2e/wait-for.test.mjs` ile sınayabilirsiniz.
+
+## F6-T3 erişilebilirlik ölçümü
+
+Aynı kurulumla proje kökünde `pnpm audit:a11y` çalıştırın. Bu komut yukarıdaki
+senaryoyu tamamladıktan sonra geçici bir Chromium profilinde önce giriş ekranını,
+ardından operatör oturumuyla dokuz korumalı ekranı ölçer. Normal `pnpm e2e`
+koşusunda Lighthouse çalışmaz.
+
+Her ekranın HTML raporu ve toplu `summary.json` dosyası `coverage/lighthouse/`
+altına yazılır. Herhangi bir ekranın puanı 90'ın altında kalırsa komut hata verir.
+Ölçüm Next.js geliştirme sunucusundaki örnek verilerle yapılır. Klavye kullanımı,
+yükleniyor, boş ve hata durumları ile sunucu taraflı sayfalama ayrıca kontrol edilmelidir.

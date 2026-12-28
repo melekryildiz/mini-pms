@@ -638,7 +638,7 @@ private escapeLikePattern(value: string): string {
   ): Promise<{ data: OrganizationUnitLogEntity[]; total: number }> {
     const [data, total] = await this.logRepository.findAndCount({
       where: { organization_unit_id: unitId },
-      order: { created_at: 'DESC' },
+      order: { created_at: 'DESC', id: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });
